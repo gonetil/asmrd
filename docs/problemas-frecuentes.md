@@ -2,15 +2,17 @@
 
 ## Lo que ve la aplicación
 
+Los textos de los rechazos dependen del idioma configurado. Acá figuran en castellano (`LANGUAGE=es`); en inglés son, por ejemplo, `IP not authorized for this account`, `Account suspended in the mail gateway` o `Hourly sending limit exceeded for this account`.
+
 | Error | Causa | Qué hacer |
 |---|---|---|
 | No conecta, o timeout en el 587 | La IP de la aplicación no pertenece a ninguna cuenta (firewall) | `app-show` y `app-edit --ips` |
 | `535 authentication failed` | Usuario o contraseña incorrectos. **El usuario es el nombre de la cuenta**, no una dirección | Corregirlo en la aplicación, o `app-passwd` |
-| `553 Sender address rejected: not owned by user X` | El remitente no está permitido para esa cuenta | Corregir el remitente en la aplicación, o `app-edit --remitentes`. Ojo: muchas aplicaciones usan un `noreply@` distinto del remitente principal |
+| `553 Sender address rejected: not owned by user X` | El remitente no está permitido para esa cuenta | Corregir el remitente en la aplicación, o `app-edit --senders`. Ojo: muchas aplicaciones usan un `noreply@` distinto del remitente principal |
 | `554 IP no autorizada para esta cuenta` | Credenciales correctas usadas desde otra IP | Si es legítimo, `app-edit --ips`. Si no, **`app-passwd` ya**: la contraseña se filtró |
 | `554 Cuenta suspendida` | La cuenta está suspendida | `app-resume` |
 | `554 Cuenta sin configuracion en el gateway` | Hay usuario en Dovecot pero no reglas en postfwd (estado incoherente) | `mailgw-ctl regen` |
-| `450 Limite de envios por hora superado` | La cuenta superó su límite | Revisar con `log`. Si es legítimo, `app-edit --limite`; si es spam, suspender |
+| `450 Limite de envios por hora superado` | La cuenta superó su límite | Revisar con `log`. Si es legítimo, `app-edit --limit`; si es spam, suspender |
 | `451 Server configuration problem` | postfwd no responde | `systemctl restart postfwd` |
 | Correos demorados con error de milter | OpenDKIM caído | `systemctl restart opendkim` y después `postqueue -f` |
 | Llega a spam con SPF, DKIM y DMARC en `pass` | Reputación de la IP o del remitente, o contenido | Revisar listas negras y esperar a que la IP gane reputación |

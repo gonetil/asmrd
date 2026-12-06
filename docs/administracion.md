@@ -23,27 +23,28 @@ Opciones del menú:
 
 ```
 mailgw-ctl domain-add DOMINIO          # genera la clave DKIM y muestra qué cargar en el DNS
-mailgw-ctl domain-dns DOMINIO [--todos] # registros que faltan (--todos: incluye el DKIM ya publicado)
+mailgw-ctl domain-dns DOMINIO [--all] # registros que faltan (--all: incluye el DKIM ya publicado)
 mailgw-ctl domain-check DOMINIO        # ✅/❌ DKIM, SPF, DMARC
 mailgw-ctl domain-list
 mailgw-ctl domain-del DOMINIO          # solo si ninguna cuenta lo usa
 
-mailgw-ctl app-add NOMBRE --tipo TIPO --ips IP[,IP] --remitentes dir@dominio[,@dominio] [--limite 200] [--descripcion "..."]
+mailgw-ctl app-add NOMBRE --type TIPO --ips IP[,IP] --senders dir@dominio[,@dominio] [--limit 200] [--description "..."]
 mailgw-ctl app-list | app-show NOMBRE
 mailgw-ctl app-suspend NOMBRE | app-resume NOMBRE
 mailgw-ctl app-passwd NOMBRE           # contraseña nueva; la anterior deja de valer en el acto
-mailgw-ctl app-edit NOMBRE [--ips ...] [--remitentes ...] [--limite N] [--descripcion ...]
+mailgw-ctl app-edit NOMBRE [--ips ...] [--senders ...] [--limit N] [--description ...]
 mailgw-ctl app-del NOMBRE
 
 mailgw-ctl status                      # cola + enviados/demorados/rebotados/rechazados de las últimas 24 h por cuenta
-mailgw-ctl log [NOMBRE] [--lineas N]   # movimientos de las últimas 48 h
-mailgw-ctl report [--dia AAAA-MM-DD] [--enviar a@x,b@y]   # resumen de un día (por defecto, ayer en UTC)
+mailgw-ctl log [NOMBRE] [--lines N]   # movimientos de las últimas 48 h
+mailgw-ctl report [--day AAAA-MM-DD] [--send a@x,b@y]   # resumen de un día (por defecto, ayer en UTC)
 mailgw-ctl test REMITENTE DESTINO      # envío de prueba desde el propio gateway
-mailgw-ctl audit [--lineas N]          # historial de cambios
+mailgw-ctl audit [--lines N]          # historial de cambios
 mailgw-ctl regen                       # regenera y aplica toda la configuración
 ```
 
-- **Tipos de aplicación:** `nextcloud`, `moodle`, `wordpress`, `drupal`, `civicrm`, `peertube`, `zabbix`, `otra`. Al dar de alta una aplicación se muestra la configuración lista para ese tipo.
+- Las opciones en castellano de versiones anteriores (`--tipo`, `--remitentes`, `--limite`, `--descripcion`, `--dia`, `--enviar`, `--lineas`, `--todos`) se siguen aceptando.
+- **Tipos de aplicación:** `nextcloud`, `moodle`, `wordpress`, `drupal`, `civicrm`, `peertube`, `zabbix`, `other`. Al dar de alta una aplicación se muestra la configuración lista para ese tipo.
 - **Validaciones:**
   - nombres de 3 a 31 caracteres, en minúsculas, con números y guiones;
   - solo IPv4, con redes de /24 como máximo;

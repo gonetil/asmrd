@@ -1,6 +1,10 @@
 # /etc/mailgw/mailgw.conf — datos propios de esta instalación de mailgw
 # Formato CLAVE=valor (se lee desde Python y desde bash). Sin comentarios al final de la línea.
 
+# Idioma de la interfaz, los mensajes y el resumen diario: en (inglés) o es (castellano).
+# Las traducciones se instalan con: tools/i18n.sh install
+LANGUAGE=es
+
 # Nombre público del gateway: tiene que coincidir con el registro A, el PTR y el certificado.
 GW_HOST=relay.example.org
 

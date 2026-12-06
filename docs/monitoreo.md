@@ -2,7 +2,7 @@
 
 ## Resumen diario
 
-`mailgw-ctl report --enviar destino@example.org` manda un resumen del día anterior (UTC) con:
+`mailgw-ctl report --send destino@example.org` manda un resumen del día anterior (UTC) con:
 - el estado de los servicios, la cola, el certificado y las listas negras;
 - los envíos por cuenta: enviados, demorados, rebotados, rechazados y fallas de contraseña;
 - los motivos más frecuentes de los problemas;
@@ -38,11 +38,13 @@ En `/etc/mailgw/mailgw.conf`, poner la IP del servidor Zabbix en `ZABBIX_SERVER`
 | `rbl-update` | Consulta las listas y actualiza la caché. Lo corre el cron cada 30 minutos |
 
 ### Plantilla
-`zabbix/template-mailgw-relay.yaml` (Zabbix 6.0) se importa en *Configuración → Plantillas → Importar*. Para regenerarla:
+Hay una plantilla por idioma (Zabbix 6.0): `zabbix/template-mailgw-relay.yaml` en inglés y `zabbix/template-mailgw-relay.es.yaml` en castellano. Se importa en *Configuración → Plantillas → Importar*. Para regenerarlas:
 ```
+tools/i18n.sh compile
 python3 zabbix/build-template.py > zabbix/template-mailgw-relay.yaml
+python3 zabbix/build-template.py --lang es > zabbix/template-mailgw-relay.es.yaml
 ```
-Los UUID son deterministas: si se reimporta, actualiza la plantilla existente en lugar de duplicarla.
+Los UUID son deterministas y no dependen del idioma: si se reimporta (incluso en otro idioma), se actualiza la plantilla existente en lugar de duplicarla.
 
 **Alertas incluidas:**
 - cola alta;

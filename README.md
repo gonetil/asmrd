@@ -45,7 +45,9 @@ El estado (cuentas y dominios) vive en archivos JSON en `/etc/mailgw`. `mailgw-c
 | `src/mailgw` | Menú (bash + whiptail). Se instala en `/usr/local/bin/` |
 | `src/mailgw-zabbix` | Métricas para el agente de Zabbix. Se instala en `/usr/local/bin/` |
 | `config/` | Configuración fija de cada componente, con valores de ejemplo |
-| `zabbix/` | Generador de la plantilla de Zabbix y la plantilla generada |
+| `zabbix/` | Generador de la plantilla de Zabbix y las plantillas generadas (una por idioma) |
+| `po/` | Traducciones: plantilla `mailgw.pot` y un `.po` por idioma |
+| `tools/i18n.sh` | Mantenimiento de las traducciones (extraer, actualizar, compilar, instalar) |
 | `docs/` | Documentación |
 
 ## Documentación
@@ -61,7 +63,7 @@ El estado (cuentas y dominios) vive en archivos JSON en `/etc/mailgw`. `mailgw-c
 
 En uso en producción en Ubuntu 26.04 LTS (Postfix 3.10, Dovecot 2.4). La instalación es manual, siguiendo [docs/instalacion.md](docs/instalacion.md). Un script de instalación completa está pendiente.
 
-La interfaz y los mensajes están en castellano.
+La interfaz, los mensajes y el resumen diario están disponibles en **inglés y castellano**. El idioma se elige en `/etc/mailgw/mailgw.conf` (`LANGUAGE`), con traducciones de GNU gettext en `po/`. Ver [desarrollo](docs/desarrollo.md#traducciones-gettext) para agregar un idioma.
 
 ## Licencia
 

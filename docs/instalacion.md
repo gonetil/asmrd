@@ -36,6 +36,7 @@ Guía manual para Ubuntu 26.04 LTS (también aplica a 24.04, salvo la sintaxis d
 | `fail2ban`, `python3-systemd` | Protección de SSH |
 | `unattended-upgrades` | Parches de seguridad automáticos |
 | `zabbix-agent` | Monitoreo (opcional) |
+| `gettext` | Compilar las traducciones (`msgfmt`); se puede desinstalar después |
 
 ## Pasos
 
@@ -51,7 +52,7 @@ Al instalar Postfix, elegir «Internet Site» y como nombre el del gateway.
 ```
 apt-get -y install --no-install-recommends postfix dovecot-core opendkim opendkim-tools postfwd \
   certbot pflogsumm swaks nftables whiptail bind9-dnsutils python3-spf python3-dnspython \
-  fail2ban python3-systemd
+  fail2ban python3-systemd gettext
 echo relay.example.org > /etc/mailname
 ```
 
@@ -79,7 +80,7 @@ install -m 640 -o root -g opendkim /dev/null /etc/opendkim/mailgw/SigningTable
 ### 5. Configuración de la instalación
 ```
 install -m 644 config/mailgw.conf.example /etc/mailgw/mailgw.conf
-editor /etc/mailgw/mailgw.conf        # GW_HOST, GW_IP, REPORT_FROM, DMARC_RUA, ZABBIX_SERVER
+editor /etc/mailgw/mailgw.conf        # LANGUAGE, GW_HOST, GW_IP, REPORT_FROM, DMARC_RUA, ZABBIX_SERVER
 ```
 
 ### 6. Dovecot (solo SASL)
@@ -110,10 +111,11 @@ El archivo de reglas lo genera el asistente en el paso 11.
 postfix check
 ```
 
-### 10. Programas y acceso de administración
+### 10. Programas, traducciones y acceso de administración
 ```
 install -m 750 src/mailgw-ctl /usr/local/sbin/
 install -m 755 src/mailgw /usr/local/bin/
+tools/i18n.sh install          # compila po/*.po en /usr/local/share/locale
 cp config/logrotate/mailgw /etc/logrotate.d/
 
 useradd -m -s /bin/bash -c "Administrador del gateway de correo" mailadmin && passwd -l mailadmin
@@ -150,8 +152,8 @@ Monitoreo con Zabbix: ver [monitoreo.md](monitoreo.md).
 ```
 mailgw-ctl domain-add example.org        # genera la clave DKIM y muestra los registros DNS
 mailgw-ctl domain-check example.org      # repetir hasta que DKIM y SPF estén en ✅
-mailgw-ctl app-add nextcloud-ejemplo --tipo nextcloud --ips 203.0.113.20 \
-    --remitentes nextcloud@example.org --limite 200
+mailgw-ctl app-add nextcloud-ejemplo --type nextcloud --ips 203.0.113.20 \
+    --senders nextcloud@example.org --limit 200
 mailgw-ctl test relay@example.org tu-cuenta@gmail.com
 ```
 En el correo recibido, «Mostrar original» tiene que mostrar SPF, DKIM y DMARC en `PASS`.

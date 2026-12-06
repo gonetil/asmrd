@@ -1,10 +1,11 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: GPL-3.0-or-later
-# mailgw-zabbix — métricas del gateway de correo para el agente de Zabbix
-#   stats       JSON con lo de la última hora: sent, deferred, bounced, rejected, authfail
-#   cert        días que le quedan al certificado que presenta el 587
-#   rbl         JSON (desde caché) con las listas negras donde aparece la IP: {"listed": N, "lists": [...]}
-#   rbl-update  (root, por cron) consulta las listas y actualiza la caché
+# mailgw-zabbix — mail gateway metrics for the Zabbix agent
+#   stats       JSON for the last hour: sent, deferred, bounced, rejected, authfail
+#   cert        days left on the certificate presented on port 587
+#   rbl         JSON (from cache) with the blocklists the IP is on: {"listed": N, "lists": [...]}
+#   rbl-update  (root, from cron) queries the lists and updates the cache
+# Output is meant for Zabbix: it is not translated.
 import datetime, json, os, re, smtplib, socket, ssl, subprocess, sys
 
 CONF = "/etc/mailgw/mailgw.conf"
@@ -28,8 +29,8 @@ _C = _read_conf()
 GW_HOST, GW_IP = _C.get("GW_HOST", ""), _C.get("GW_IP", "")
 MAIL_LOG = "/var/log/mail.log"
 CACHE = "/var/lib/mailgw-zabbix/rbl.json"
-# Spamhaus no responde a consultas que llegan por resolvers públicos o de muchos proveedores de hosting:
-# no se incluye por defecto (se puede agregar zen.spamhaus.org si el resolver del servidor lo permite).
+# Spamhaus does not answer queries coming through public resolvers or many hosting providers' resolvers:
+# it is not included by default (zen.spamhaus.org can be added if the server's resolver is allowed).
 RBLS = ["b.barracudacentral.org", "bl.spamcop.net", "dnsbl-1.uceprotect.net",
         "psbl.surriel.com", "bl.mailspike.net", "ix.dnsbl.manitu.net"]
 RE_LINE = re.compile(r"^(\S+) \S+ postfix/([\w/-]+)\[\d+\]: (.*)$")
@@ -41,7 +42,7 @@ def stats():
     try:
         with open(MAIL_LOG, errors="replace") as f:
             size = os.fstat(f.fileno()).st_size
-            if size > 20_000_000:          # no leer logs enormes enteros
+            if size > 20_000_000:          # do not read huge logs entirely
                 f.seek(size - 20_000_000); f.readline()
             for l in f:
                 m = RE_LINE.match(l)
@@ -61,12 +62,12 @@ def stats():
                 elif "authentication failed" in msg:
                     c["authfail"] += 1
     except OSError:
-        c["error"] = "no se puede leer " + MAIL_LOG
+        c["error"] = "cannot read " + MAIL_LOG
     print(json.dumps(c))
 
 
 def cert():
-    # Se conecta a sí mismo por el nombre público (el tráfico va por lo) y valida el certificado como lo haría una aplicación
+    # Connects to itself by its public name (traffic goes through lo) and validates the certificate as an application would
     s = smtplib.SMTP(GW_HOST, 587, timeout=5, local_hostname="zabbix-check")
     s.starttls(context=ssl.create_default_context())
     na = s.sock.getpeercert()["notAfter"]
@@ -84,7 +85,7 @@ def rbl_update():
                                capture_output=True, text=True, timeout=10).stdout.split()
         except subprocess.TimeoutExpired:
             continue
-        if any(a.startswith("127.0.0.") for a in r):   # 127.255.255.x = error de consulta, no listado
+        if any(a.startswith("127.0.0.") for a in r):   # 127.255.255.x = query error, not listed
             listed.append(bl)
     os.makedirs(os.path.dirname(CACHE), exist_ok=True)
     tmp = CACHE + ".tmp"
@@ -108,4 +109,4 @@ def rbl():
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"stats": stats, "cert": cert, "rbl": rbl, "rbl-update": rbl_update}.get(cmd, lambda: sys.exit("uso: mailgw-zabbix stats|cert|rbl|rbl-update"))()
+    {"stats": stats, "cert": cert, "rbl": rbl, "rbl-update": rbl_update}.get(cmd, lambda: sys.exit("usage: mailgw-zabbix stats|cert|rbl|rbl-update"))()
