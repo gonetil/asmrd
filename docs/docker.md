@@ -6,7 +6,7 @@ Alternativa opcional a la [instalación en el servidor](instalacion.md). Las dos
 
 | Servicio | Imagen | Para qué |
 |---|---|---|
-| `mailgw` | se construye desde `docker/Dockerfile` (Ubuntu 26.04) | Postfix, Dovecot (solo SASL), OpenDKIM, postfwd, rsyslog, cron y, opcionalmente, el agente de Zabbix, supervisados por supervisord. Incluye `mailgw-ctl`, el menú y las traducciones |
+| `mailgw` | se construye desde `docker/Dockerfile` (Ubuntu 26.04) | Postfix, Dovecot (solo SASL), OpenDKIM, postfwd, rsyslog y cron, supervisados por supervisord. Incluye `mailgw-ctl`, el menú y las traducciones |
 | `certbot` | `certbot/certbot` (perfil `certbot`) | Obtiene y renueva el certificado por el puerto 80 |
 
 Los servicios de correo van **en un solo contenedor** a propósito:
@@ -87,16 +87,6 @@ Los dos modos se distinguen solos: `mailgw-ctl` detecta si hay systemd. Se puede
 **Filtro por IP con Docker:** Docker conserva la IP de origen de las conexiones que llegan por el puerto publicado, así que `clients.cidr` ve la IP real de cada aplicación.
 - Si además querés filtrar en el firewall del servidor, hay que hacerlo en la cadena `DOCKER-USER` de iptables o nftables: Docker no respeta las reglas comunes de `INPUT`.
 - `mailgw-ctl` no gestiona ese firewall en modo Docker.
-
-## Zabbix
-
-1. Poner `ZABBIX_SERVER=IP` en `mailgw.conf`.
-2. Levantar con el puerto del agente publicado:
-   ```
-   docker compose -f compose.yaml -f compose.zabbix.yaml --profile certbot up -d
-   ```
-
-El agente corre dentro del mismo contenedor, porque necesita leer `mail.log` y la cola. Se usa la misma plantilla que en servidor (ver [monitoreo.md](monitoreo.md)).
 
 ## Actualizar
 

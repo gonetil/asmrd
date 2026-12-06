@@ -21,7 +21,8 @@ En lugar de que cada servidor de aplicación mande correo por su cuenta (sin DKI
   - una línea de comandos para root.
 - **Seguridad de los cambios:** cada cambio valida la configuración, hace un backup del estado y, si algo falla, vuelve atrás solo. Queda registrado quién hizo qué.
 - **Configuración lista para copiar** para cada tipo de aplicación.
-- **Resumen diario** por correo y **monitoreo con Zabbix**: cola, enviados, rebotes, rechazos, fallas de autenticación, listas negras y certificado.
+- **Resumen diario** por correo: estado, envíos por cuenta, rebotes, rechazos, motivos y vencimiento del certificado.
+- **Complemento opcional para Zabbix** ([`contrib/zabbix/`](contrib/zabbix/README.md)): una plantilla lista para importar, con su script de métricas.
 
 ## Cómo funciona
 
@@ -43,9 +44,8 @@ El estado (cuentas y dominios) vive en archivos JSON en `/etc/mailgw`. `mailgw-c
 |---|---|
 | `src/mailgw-ctl` | Backend (Python). Se instala en `/usr/local/sbin/` |
 | `src/mailgw` | Menú (bash + whiptail). Se instala en `/usr/local/bin/` |
-| `src/mailgw-zabbix` | Métricas para el agente de Zabbix. Se instala en `/usr/local/bin/` |
 | `config/` | Configuración fija de cada componente, con valores de ejemplo |
-| `zabbix/` | Generador de la plantilla de Zabbix y las plantillas generadas (una por idioma) |
+| `contrib/zabbix/` | Complemento opcional: plantilla de Zabbix y script de métricas |
 | `po/` | Traducciones: plantilla `mailgw.pot` y un `.po` por idioma |
 | `tools/i18n.sh` | Mantenimiento de las traducciones (extraer, actualizar, compilar, instalar) |
 | `tools/apply-config.sh` | Aplica `config/` con los valores de `mailgw.conf` (servidor y Docker) |

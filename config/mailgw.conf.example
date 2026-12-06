@@ -17,8 +17,9 @@ REPORT_FROM=relay@example.org
 # Buzón para los reportes DMARC que el asistente sugiere al verificar un dominio (opcional).
 DMARC_RUA=dmarc-reports@example.org
 
-# IP del servidor Zabbix que consulta al agente en el 10050 (opcional; vacío = puerto cerrado).
-ZABBIX_SERVER=
+# Puertos extra que abre el firewall generado (solo servidor), como PUERTO/IP separados por coma (opcional).
+# Por ejemplo, para un agente de monitoreo: FIREWALL_ALLOW=10050/192.0.2.5
+FIREWALL_ALLOW=
 
 # --- Opcionales (normalmente no hace falta tocarlos) ---
 # Certificado TLS (por defecto, el de Let's Encrypt de GW_HOST).

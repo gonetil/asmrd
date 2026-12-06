@@ -1,6 +1,0 @@
-# Publishes the Zabbix agent of the mailgw container (it only starts if ZABBIX_SERVER is set in mailgw.conf).
-#   docker compose -f compose.yaml -f compose.zabbix.yaml up -d
-services:
-  mailgw:
-    ports:
-      - "10050:10050"

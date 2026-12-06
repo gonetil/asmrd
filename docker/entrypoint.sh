@@ -30,16 +30,4 @@ touch /var/log/mail.log && chown syslog:adm /var/log/mail.log 2>/dev/null || tru
 # cron: same files as a server install
 install -m 644 /opt/mailgw/cron/* /etc/cron.d/
 
-# Zabbix agent: only if ZABBIX_SERVER is set
-ZBX=$(val ZABBIX_SERVER)
-if [ -n "$ZBX" ]; then
-  sed -i -E "s/^Server=.*/Server=$ZBX/; s/^ServerActive=.*/ServerActive=$ZBX/; s/^Hostname=.*/Hostname=$(val GW_HOST)/; s/^LogFile=.*/LogType=console/" /etc/zabbix/zabbix_agentd.conf
-  grep -q '^Include=/etc/zabbix/zabbix_agentd.conf.d' /etc/zabbix/zabbix_agentd.conf || echo 'Include=/etc/zabbix/zabbix_agentd.conf.d/*.conf' >> /etc/zabbix/zabbix_agentd.conf
-  install -d -o zabbix -g zabbix /run/zabbix
-  export ZABBIX_AUTOSTART=true
-else
-  rm -f /etc/cron.d/mailgw-zabbix
-  export ZABBIX_AUTOSTART=false
-fi
-
 exec /usr/bin/supervisord -n -c /etc/supervisor/supervisord.conf

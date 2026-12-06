@@ -3,7 +3,7 @@
 ## Resumen diario
 
 `mailgw-ctl report --send destino@example.org` manda un resumen del día anterior (UTC) con:
-- el estado de los servicios, la cola, el certificado y las listas negras;
+- el estado de los servicios, la cola y el certificado (y las listas negras, si está instalado el complemento de Zabbix);
 - los envíos por cuenta: enviados, demorados, rebotados, rechazados y fallas de contraseña;
 - los motivos más frecuentes de los problemas;
 - los cambios hechos en el gateway;
@@ -13,46 +13,11 @@ Si hay algo para revisar, el asunto termina en «⚠ N a revisar».
 
 El cron está en `config/cron/mailgw-resumen`. El remitente se define en `REPORT_FROM` (`/etc/mailgw/mailgw.conf`) y tiene que ser de un dominio cargado.
 
-## Zabbix
+## Certificado y estado
 
-### Agente
-```
-apt-get -y install --no-install-recommends zabbix-agent
-# en /etc/zabbix/zabbix_agentd.conf: Server, ServerActive y Hostname
-install -m 755 src/mailgw-zabbix /usr/local/bin/
-cp config/zabbix/mailgw.conf /etc/zabbix/zabbix_agentd.conf.d/
-cp config/cron/mailgw-zabbix /etc/cron.d/
-usermod -aG adm zabbix            # leer /var/log/mail.log
-/usr/local/bin/mailgw-zabbix rbl-update
-systemctl restart zabbix-agent
-```
-En `/etc/mailgw/mailgw.conf`, poner la IP del servidor Zabbix en `ZABBIX_SERVER` y correr `mailgw-ctl regen`: eso abre el 10050 solo para esa IP.
+- `mailgw-ctl status` muestra la cola y los envíos de las últimas 24 horas por cuenta, y avisa si algún servicio está caído.
+- El resumen diario incluye los días que le quedan al certificado y lo marca «a revisar» cuando faltan menos de 15.
 
-### Métricas de `mailgw-zabbix`
+## Zabbix (opcional)
 
-| Subcomando | Devuelve |
-|---|---|
-| `stats` | JSON con lo de la última hora: `sent`, `deferred`, `bounced`, `rejected`, `authfail` |
-| `cert` | Días hasta el vencimiento del certificado que presenta el 587 |
-| `rbl` | JSON (desde caché) con las listas negras donde figura la IP |
-| `rbl-update` | Consulta las listas y actualiza la caché. Lo corre el cron cada 30 minutos |
-
-### Plantilla
-Hay una plantilla por idioma (Zabbix 6.0): `zabbix/template-mailgw-relay.yaml` en inglés y `zabbix/template-mailgw-relay.es.yaml` en castellano. Se importa en *Configuración → Plantillas → Importar*. Para regenerarlas:
-```
-tools/i18n.sh compile
-python3 zabbix/build-template.py > zabbix/template-mailgw-relay.yaml
-python3 zabbix/build-template.py --lang es > zabbix/template-mailgw-relay.es.yaml
-```
-Los UUID son deterministas y no dependen del idioma: si se reimporta (incluso en otro idioma), se actualiza la plantilla existente en lugar de duplicarla.
-
-**Alertas incluidas:**
-- cola alta;
-- muchos demorados, rebotados, rechazados o fallas de autenticación en la última hora;
-- IP en lista negra;
-- certificado por vencer;
-- 587, 25 local o postfwd sin escuchar;
-- OpenDKIM o Dovecot caídos;
-- agente sin datos.
-
-Si Zabbix manda sus alertas por el mismo gateway, conviene darle una cuenta propia, de tipo `zabbix`.
+mailgw no incluye un agente de monitoreo. Para quienes usan Zabbix hay un complemento opcional en [`contrib/zabbix/`](../contrib/zabbix/README.md), con una plantilla lista para importar y el script de métricas que usa.

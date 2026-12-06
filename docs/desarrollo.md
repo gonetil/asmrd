@@ -4,7 +4,7 @@
 
 | Parte | Para qué |
 |---|---|
-| `_read_conf()`, `GW_HOST`, `GW_IP`, `REPORT_FROM`, `DMARC_RUA`, `ZABBIX_SERVER`, `LANGUAGE` | Datos de la instalación, leídos de `/etc/mailgw/mailgw.conf` |
+| `_read_conf()`, `GW_HOST`, `GW_IP`, `REPORT_FROM`, `DMARC_RUA`, `LANGUAGE`, `FIREWALL`, `FIREWALL_ALLOW`, `SERVICE_MANAGER` | Datos de la instalación, leídos de `/etc/mailgw/mailgw.conf` |
 | Constantes de rutas | Al principio del archivo |
 | `TYPES`, `config_text()` | Tipos de aplicación y el texto de configuración que se muestra para cada uno |
 | `v_name`, `v_domain`, `v_ips`, `v_from`, `v_limit`, `v_type` | Validación de todas las entradas |
@@ -34,7 +34,7 @@
 | Ver qué falta traducir | `tools/i18n.sh check` |
 | Compilar (en `build/locale`) | `tools/i18n.sh compile` |
 | Instalar en el servidor | `tools/i18n.sh install` |
-| Agregar un idioma (por ejemplo, portugués) | `tools/i18n.sh new pt`, traducir `po/pt.po` (con Poedit, por ejemplo), `tools/i18n.sh compile` y generar su plantilla de Zabbix |
+| Agregar un idioma (por ejemplo, portugués) | `tools/i18n.sh new pt`, traducir `po/pt.po` (con Poedit, por ejemplo), `tools/i18n.sh compile` (y, si se usa el complemento de Zabbix, generar su plantilla) |
 
 ## Agregar un tipo de aplicación
 
@@ -46,7 +46,7 @@
 ## Antes de instalar un cambio
 
 ```
-python3 -I -m py_compile src/mailgw-ctl src/mailgw-zabbix
+python3 -I -m py_compile src/mailgw-ctl
 bash -n src/mailgw
 tools/i18n.sh pot && tools/i18n.sh update && tools/i18n.sh check
 ```

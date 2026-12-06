@@ -17,7 +17,7 @@ langs() { for f in po/*.po; do [ -e "$f" ] && basename "$f" .po; done; }
 pot() {
   local tmp; tmp=$(mktemp -d)
   xgettext -L Python --from-code=UTF-8 --keyword=_ --add-comments=TRANSLATORS \
-    -o "$tmp/py.pot" src/mailgw-ctl zabbix/build-template.py
+    -o "$tmp/py.pot" src/mailgw-ctl contrib/zabbix/build-template.py
   xgettext -L Shell --from-code=UTF-8 --keyword=t --flag=t:1:c-format --add-comments=TRANSLATORS \
     -o "$tmp/sh.pot" src/mailgw
   msgcat --use-first "$tmp/py.pot" "$tmp/sh.pot" | sed -e 's/charset=CHARSET/charset=UTF-8/' \

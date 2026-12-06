@@ -7,7 +7,7 @@ zabbix_export:
     - uuid: b7c54447a51d4a47829ec03eddfc2d14
       template: 'Template Mailgw Relay'
       name: 'Template Mailgw Relay'
-      description: 'Gateway de correo saliente mailgw (Postfix + postfwd + OpenDKIM). Ver la documentación de mailgw (monitoreo).'
+      description: 'Gateway de correo saliente mailgw (Postfix + postfwd + OpenDKIM). Ver contrib/zabbix/README.md en el repositorio de mailgw.'
       groups:
         - name: Templates/Applications
       items:

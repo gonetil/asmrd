@@ -18,13 +18,12 @@ RUN echo "postfix postfix/main_mailer_type select Internet Site" | debconf-set-s
       postfix dovecot-core opendkim opendkim-tools postfwd \
       python3 python3-spf python3-dnspython whiptail \
       rsyslog logrotate supervisor cron ca-certificates openssl \
-      bind9-dnsutils pflogsumm swaks zabbix-agent \
- && rm -rf /var/lib/apt/lists/* \
- && usermod -aG adm zabbix
+      pflogsumm swaks \
+ && rm -rf /var/lib/apt/lists/*
 
 COPY --from=i18n /out/locale /usr/local/share/locale
 COPY src/mailgw-ctl /usr/local/sbin/mailgw-ctl
-COPY src/mailgw src/mailgw-zabbix /usr/local/bin/
+COPY src/mailgw /usr/local/bin/
 COPY config /opt/mailgw/config
 COPY tools /opt/mailgw/tools
 COPY docker/supervisord.conf /etc/supervisor/supervisord.conf
@@ -32,9 +31,8 @@ COPY docker/rsyslog.conf /etc/rsyslog.conf
 COPY docker/logrotate-mail /etc/logrotate.d/mail
 COPY docker/postfwd-run docker/entrypoint.sh /opt/mailgw/docker/
 # Same cron files as a server install, plus a daily Postfix reload to pick up renewed certificates
-COPY config/cron/mailgw-resumen config/cron/mailgw-zabbix docker/cron-docker /opt/mailgw/cron/
-COPY config/zabbix/mailgw.conf /etc/zabbix/zabbix_agentd.conf.d/mailgw.conf
-RUN chmod 750 /usr/local/sbin/mailgw-ctl && chmod 755 /usr/local/bin/mailgw /usr/local/bin/mailgw-zabbix \
+COPY config/cron/mailgw-resumen docker/cron-docker /opt/mailgw/cron/
+RUN chmod 750 /usr/local/sbin/mailgw-ctl && chmod 755 /usr/local/bin/mailgw \
       /opt/mailgw/docker/postfwd-run /opt/mailgw/docker/entrypoint.sh \
  && rm -f /etc/logrotate.d/rsyslog
 

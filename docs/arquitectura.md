@@ -8,12 +8,11 @@
 | **Dovecot** (solo `auth`) | Autentica las cuentas con un `passwd-file` propio (BLF-CRYPT). Sin IMAP/POP y sin PAM. |
 | **postfwd** | Servicio de políticas en 127.0.0.1:10040. Por cuenta, verifica la IP de origen y el límite por hora. Si una cuenta autenticada no tiene reglas, se rechaza. |
 | **OpenDKIM** | Firma con una clave por dominio (KeyTable y SigningTable generados). |
-| **nftables** | Firewall (solo en la instalación en servidor). Lo genera el asistente: 22, 80 (certbot), 587 solo para las IPs de las cuentas y, opcional, 10050 para Zabbix. |
+| **nftables** | Firewall (solo en la instalación en servidor). Lo genera el asistente: 22, 80 (certbot), 587 solo para las IPs de las cuentas y los puertos extra de `FIREWALL_ALLOW` (por ejemplo, un agente de monitoreo). |
 | **fail2ban** | Bloquea IPs con fallas repetidas de SSH. |
 | **certbot** | Certificado del nombre público, en modo standalone por el puerto 80. |
 | **mailgw-ctl** | Backend del asistente. Es la única forma de modificar cuentas y dominios. |
 | **mailgw** | Menú para el usuario `mailadmin`. Llama a `sudo mailgw-ctl`. |
-| **mailgw-zabbix** | Métricas para el agente de Zabbix. |
 
 ## Recorrido de un correo
 

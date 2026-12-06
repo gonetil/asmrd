@@ -32,12 +32,10 @@ Guía manual para Ubuntu 26.04 LTS (también aplica a 24.04, salvo la sintaxis d
 | `certbot` | Certificado TLS |
 | `whiptail` | Menú |
 | `python3`, `python3-spf`, `python3-dnspython` | Backend y verificación de SPF/DNS |
-| `bind9-dnsutils` | `dig` (consultas a listas negras) |
 | `pflogsumm` | Detalle en el resumen diario |
 | `swaks` | Pruebas (opcional) |
 | `fail2ban`, `python3-systemd` | Protección de SSH |
 | `unattended-upgrades` | Parches de seguridad automáticos |
-| `zabbix-agent` | Monitoreo (opcional) |
 | `gettext` | Compilar las traducciones (`msgfmt`); se puede desinstalar después |
 
 ## Pasos
@@ -53,7 +51,7 @@ cp config/apt/20auto-upgrades /etc/apt/apt.conf.d/
 Al instalar Postfix, elegir «Internet Site» y como nombre el del gateway.
 ```
 apt-get -y install --no-install-recommends postfix dovecot-core opendkim opendkim-tools postfwd \
-  certbot pflogsumm swaks nftables whiptail bind9-dnsutils python3-spf python3-dnspython \
+  certbot pflogsumm swaks nftables whiptail python3-spf python3-dnspython \
   fail2ban python3-systemd gettext
 echo relay.example.org > /etc/mailname
 ```
@@ -70,7 +68,7 @@ certbot renew --dry-run
 ```
 install -d -m 700 /etc/mailgw
 install -m 644 config/mailgw.conf.example /etc/mailgw/mailgw.conf
-editor /etc/mailgw/mailgw.conf        # LANGUAGE, GW_HOST, GW_IP, REPORT_FROM, DMARC_RUA, ZABBIX_SERVER
+editor /etc/mailgw/mailgw.conf        # LANGUAGE, GW_HOST, GW_IP, REPORT_FROM, DMARC_RUA
 ```
 
 ### 5. Configuración de Postfix, Dovecot, OpenDKIM y postfwd
@@ -115,11 +113,11 @@ cp config/fail2ban/mailgw.local /etc/fail2ban/jail.d/   # agregar tus redes de a
 fail2ban-client -t && systemctl enable --now fail2ban && systemctl restart fail2ban
 ```
 
-### 9. Resumen diario y monitoreo (opcionales)
+### 9. Resumen diario (opcional)
 ```
 cp config/cron/mailgw-resumen /etc/cron.d/     # cambiar el destinatario
 ```
-Monitoreo con Zabbix: ver [monitoreo.md](monitoreo.md).
+Monitoreo: ver [monitoreo.md](monitoreo.md). Para Zabbix hay un complemento opcional en `contrib/zabbix/`.
 
 ## Primer dominio y primera aplicación
 

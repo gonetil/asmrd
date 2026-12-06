@@ -7,7 +7,6 @@
 #   3. docker compose --profile certbot up -d --build
 #   4. Administration:     docker compose exec mailgw mailgw          (menu)
 #                          docker compose exec mailgw mailgw-ctl ...  (commands)
-# Zabbix agent: set ZABBIX_SERVER in mailgw.conf and add -f compose.zabbix.yaml. See docs/docker.md.
 
 services:
   mailgw:
