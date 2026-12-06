@@ -14,6 +14,8 @@ eval "$("${CTL[@]}" i18n 2>/dev/null)"
 t() { local s="${MAILGW_TR[$1]-$1}"; shift; if [ $# -gt 0 ]; then printf -- "$s" "$@"; else printf '%s' "$s"; fi; }
 
 GW_HOST=$(sed -n 's/^GW_HOST=["\x27]\{0,1\}\([^"\x27]*\).*/\1/p' /etc/mailgw/mailgw.conf 2>/dev/null)
+# mailadmin cannot read /etc/mailgw (0700): fall back to the system name
+[ -n "$GW_HOST" ] || GW_HOST=$(hostname -f 2>/dev/null || hostname)
 T="$(t "Mail gateway %s" "$GW_HOST")"
 export NEWT_COLORS='root=,blue'
 TMP=$(mktemp); trap 'rm -f "$TMP"' EXIT
