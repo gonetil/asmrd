@@ -1,4 +1,5 @@
 #!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Genera la plantilla de Zabbix 6.0 (YAML) para el gateway de correo mailgw.
 # Uso: python3 build-template.py > template-mailgw-relay.yaml
 # UUIDs deterministas (uuid5 con formato v4) para que reimportar actualice en lugar de duplicar.

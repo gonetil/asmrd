@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # mailgw — menú del gateway de correo (para el usuario mailadmin, vía SSH ForceCommand)
 # Toda acción pasa por: sudo /usr/local/sbin/mailgw-ctl <subcomando> <args>  (que valida las entradas)
 set -u

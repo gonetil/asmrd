@@ -62,3 +62,9 @@ El estado (cuentas y dominios) vive en archivos JSON en `/etc/mailgw`. `mailgw-c
 En uso en producción en Ubuntu 26.04 LTS (Postfix 3.10, Dovecot 2.4). La instalación es manual, siguiendo [docs/instalacion.md](docs/instalacion.md). Un script de instalación completa está pendiente.
 
 La interfaz y los mensajes están en castellano.
+
+## Licencia
+
+Copyright (C) 2026 los autores de mailgw.
+
+Este programa es software libre: podés redistribuirlo y modificarlo bajo los términos de la [Licencia Pública General de GNU](LICENSE), publicada por la Free Software Foundation, en su versión 3 o (a tu elección) cualquier versión posterior. Se distribuye con la esperanza de que sea útil, pero **sin ninguna garantía**. Ver el archivo `LICENSE`.

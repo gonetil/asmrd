@@ -1,4 +1,5 @@
 #!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
 # mailgw-ctl — administración del gateway de correo saliente
 # Corre como root (directo o vía sudo desde el menú `mailgw`). Valida TODA entrada.
 # Estado: /etc/mailgw/{apps,dominios}/*.json → genera Dovecot, Postfix, postfwd, OpenDKIM y nftables.

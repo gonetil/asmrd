@@ -1,4 +1,5 @@
 #!/usr/bin/python3 -I
+# SPDX-License-Identifier: GPL-3.0-or-later
 # mailgw-zabbix — métricas del gateway de correo para el agente de Zabbix
 #   stats       JSON con lo de la última hora: sent, deferred, bounced, rejected, authfail
 #   cert        días que le quedan al certificado que presenta el 587
