@@ -1,0 +1,15 @@
+# /etc/fail2ban/jail.d/mailgw.local
+# En ignoreip, agregar las redes desde las que administrás (para no bloquearte a vos mismo).
+[DEFAULT]
+backend = systemd
+banaction = nftables-multiport
+banaction_allports = nftables-allports
+ignoreip = 127.0.0.1/8 ::1
+bantime = 1h
+bantime.increment = true
+bantime.maxtime = 1w
+findtime = 10m
+maxretry = 5
+
+[sshd]
+enabled = true

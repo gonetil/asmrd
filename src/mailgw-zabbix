@@ -1,0 +1,110 @@
+#!/usr/bin/python3 -I
+# mailgw-zabbix — métricas del gateway de correo para el agente de Zabbix
+#   stats       JSON con lo de la última hora: sent, deferred, bounced, rejected, authfail
+#   cert        días que le quedan al certificado que presenta el 587
+#   rbl         JSON (desde caché) con las listas negras donde aparece la IP: {"listed": N, "lists": [...]}
+#   rbl-update  (root, por cron) consulta las listas y actualiza la caché
+import datetime, json, os, re, smtplib, socket, ssl, subprocess, sys
+
+CONF = "/etc/mailgw/mailgw.conf"
+
+
+def _read_conf(path=CONF):
+    c = {}
+    try:
+        with open(path) as f:
+            for l in f:
+                l = l.strip()
+                if l and not l.startswith("#") and "=" in l:
+                    k, v = l.split("=", 1)
+                    c[k.strip()] = v.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return c
+
+
+_C = _read_conf()
+GW_HOST, GW_IP = _C.get("GW_HOST", ""), _C.get("GW_IP", "")
+MAIL_LOG = "/var/log/mail.log"
+CACHE = "/var/lib/mailgw-zabbix/rbl.json"
+# Spamhaus no responde a consultas que llegan por resolvers públicos o de muchos proveedores de hosting:
+# no se incluye por defecto (se puede agregar zen.spamhaus.org si el resolver del servidor lo permite).
+RBLS = ["b.barracudacentral.org", "bl.spamcop.net", "dnsbl-1.uceprotect.net",
+        "psbl.surriel.com", "bl.mailspike.net", "ix.dnsbl.manitu.net"]
+RE_LINE = re.compile(r"^(\S+) \S+ postfix/([\w/-]+)\[\d+\]: (.*)$")
+
+
+def stats():
+    since = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=1)
+    c = dict(sent=0, deferred=0, bounced=0, rejected=0, authfail=0)
+    try:
+        with open(MAIL_LOG, errors="replace") as f:
+            size = os.fstat(f.fileno()).st_size
+            if size > 20_000_000:          # no leer logs enormes enteros
+                f.seek(size - 20_000_000); f.readline()
+            for l in f:
+                m = RE_LINE.match(l)
+                if not m:
+                    continue
+                try:
+                    if datetime.datetime.fromisoformat(m.group(1)) < since:
+                        continue
+                except ValueError:
+                    continue
+                prog, msg = m.group(2), m.group(3)
+                st = re.search(r" status=(sent|deferred|bounced)", msg)
+                if st and prog.endswith("smtp"):
+                    c[st.group(1)] += 1
+                elif "NOQUEUE: reject:" in msg and prog.startswith("submission"):
+                    c["rejected"] += 1
+                elif "authentication failed" in msg:
+                    c["authfail"] += 1
+    except OSError:
+        c["error"] = "no se puede leer " + MAIL_LOG
+    print(json.dumps(c))
+
+
+def cert():
+    # Se conecta a sí mismo por el nombre público (el tráfico va por lo) y valida el certificado como lo haría una aplicación
+    s = smtplib.SMTP(GW_HOST, 587, timeout=5, local_hostname="zabbix-check")
+    s.starttls(context=ssl.create_default_context())
+    na = s.sock.getpeercert()["notAfter"]
+    s.quit()
+    exp = datetime.datetime.strptime(na, "%b %d %H:%M:%S %Y %Z").replace(tzinfo=datetime.timezone.utc)
+    print(int((exp - datetime.datetime.now(datetime.timezone.utc)).total_seconds() // 86400))
+
+
+def rbl_update():
+    rev = ".".join(reversed(GW_IP.split(".")))
+    listed = []
+    for bl in RBLS:
+        try:
+            r = subprocess.run(["dig", "+short", "+time=3", "+tries=1", f"{rev}.{bl}", "A"],
+                               capture_output=True, text=True, timeout=10).stdout.split()
+        except subprocess.TimeoutExpired:
+            continue
+        if any(a.startswith("127.0.0.") for a in r):   # 127.255.255.x = error de consulta, no listado
+            listed.append(bl)
+    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+    tmp = CACHE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump({"listed": len(listed), "lists": listed, "checked": len(RBLS),
+                   "updated": datetime.datetime.now().astimezone().isoformat(timespec="seconds")}, f)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, CACHE)
+
+
+def rbl():
+    try:
+        with open(CACHE) as f:
+            d = json.load(f)
+        age = datetime.datetime.now().astimezone() - datetime.datetime.fromisoformat(d["updated"])
+        d["age_min"] = int(age.total_seconds() // 60)
+    except (OSError, ValueError, KeyError):
+        d = {"listed": -1, "lists": [], "age_min": -1}
+    print(json.dumps(d))
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    {"stats": stats, "cert": cert, "rbl": rbl, "rbl-update": rbl_update}.get(cmd, lambda: sys.exit("uso: mailgw-zabbix stats|cert|rbl|rbl-update"))()

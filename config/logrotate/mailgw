@@ -1,0 +1,8 @@
+# /etc/logrotate.d/mailgw
+/var/log/mailgw/audit.log {
+  yearly
+  rotate 10
+  missingok
+  notifempty
+  compress
+}

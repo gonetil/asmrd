@@ -1,0 +1,18 @@
+# Servicios de /etc/postfix/master.cf para mailgw.
+# 1) Comentar la línea "smtp inet ..." original: el 25 NO escucha en la IP pública.
+# 2) Agregar:
+
+# Puerto 25 solo en loopback (correo local del propio servidor)
+127.0.0.1:smtp inet n       -       n       -       -       smtpd
+
+# Puerto 587: STARTTLS y autenticación obligatorios
+submission inet n       -       n       -       -       smtpd
+  -o syslog_name=postfix/submission
+  -o smtpd_tls_security_level=encrypt
+  -o smtpd_sasl_auth_enable=yes
+  -o smtpd_tls_auth_only=yes
+  -o smtpd_client_restrictions=$mailgw_client_restrictions
+  -o smtpd_sender_restrictions=$mailgw_sender_restrictions
+  -o smtpd_relay_restrictions=$mailgw_relay_restrictions
+  -o smtpd_recipient_restrictions=$mailgw_recipient_restrictions
+  -o milter_macro_daemon_name=ORIGINATING

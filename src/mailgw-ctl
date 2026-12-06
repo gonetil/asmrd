@@ -1,0 +1,1012 @@
+#!/usr/bin/python3 -I
+# mailgw-ctl — administración del gateway de correo saliente
+# Corre como root (directo o vía sudo desde el menú `mailgw`). Valida TODA entrada.
+# Estado: /etc/mailgw/{apps,dominios}/*.json → genera Dovecot, Postfix, postfwd, OpenDKIM y nftables.
+import argparse, datetime, fcntl, ipaddress, json, os, re, secrets, shutil, subprocess, sys, tarfile, time
+
+CONF = "/etc/mailgw/mailgw.conf"
+
+
+def _read_conf(path=CONF):
+    """Lee /etc/mailgw/mailgw.conf (formato CLAVE=valor, compatible con bash)."""
+    c = {}
+    try:
+        with open(path) as f:
+            for l in f:
+                l = l.strip()
+                if l and not l.startswith("#") and "=" in l:
+                    k, v = l.split("=", 1)
+                    c[k.strip()] = v.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return c
+
+
+_C = _read_conf()
+GW_HOST = _C.get("GW_HOST", "")                    # nombre público del gateway (A, PTR y certificado)
+GW_IP = _C.get("GW_IP", "")                        # IPv4 pública desde la que sale el correo
+REPORT_FROM = _C.get("REPORT_FROM", f"relay@{GW_HOST}")   # remitente del resumen diario
+DMARC_RUA = _C.get("DMARC_RUA", "")                # buzón para reportes DMARC sugeridos (opcional)
+ZABBIX_SERVER = _C.get("ZABBIX_SERVER", "")        # IP del servidor Zabbix que consulta el agente (opcional)
+ETC = "/etc/mailgw"
+APPS = f"{ETC}/apps"
+DOMS = f"{ETC}/dominios"
+BACKUPS = "/var/backups/mailgw"
+AUDIT = "/var/log/mailgw/audit.log"
+LOCK = "/run/mailgw.lock"
+DOVECOT_PASSWD = "/etc/dovecot/mailgw/passwd"
+SENDER_LOGIN = "/etc/postfix/mailgw/sender_login"
+SASL_ACCESS = "/etc/postfix/mailgw/sasl_access"
+POSTFWD_CF = "/etc/postfix/postfwd.cf"
+DKIM_DIR = "/etc/opendkim/mailgw"
+DKIM_KEYS = f"{DKIM_DIR}/keys"
+NFT_CONF = "/etc/nftables.conf"
+MAIL_LOG = "/var/log/mail.log"
+
+TIPOS = ["nextcloud", "moodle", "wordpress", "drupal", "civicrm", "peertube", "zabbix", "otra"]
+RE_NAME = re.compile(r"^[a-z][a-z0-9-]{2,30}$")
+RE_DOMAIN = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+RE_LOCAL = re.compile(r"^[a-z0-9][a-z0-9._+-]{0,63}$")
+
+
+class Err(Exception):
+    pass
+
+
+# ---------- utilidades ----------
+def run(cmd, check=True, **kw):
+    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+    if check and r.returncode != 0:
+        raise Err(f"falló: {' '.join(cmd)}\n{r.stdout}{r.stderr}".strip())
+    return r
+
+
+def who():
+    return os.environ.get("SUDO_USER") or os.environ.get("USER") or "root"
+
+
+def audit(msg):
+    os.makedirs(os.path.dirname(AUDIT), exist_ok=True)
+    with open(AUDIT, "a") as f:
+        f.write(f"{datetime.datetime.now().astimezone().isoformat(timespec='seconds')} {who()} {msg}\n")
+
+
+def write_atomic(path, content, mode=0o640, group=None):
+    tmp = f"{path}.tmp-mailgw"
+    with open(tmp, "w") as f:
+        f.write(content)
+    os.chmod(tmp, mode)
+    if group:
+        shutil.chown(tmp, "root", group)
+    os.replace(tmp, path)
+
+
+def load(kind):
+    d = APPS if kind == "app" else DOMS
+    out = {}
+    for fn in sorted(os.listdir(d)):
+        if fn.endswith(".json"):
+            with open(os.path.join(d, fn)) as f:
+                o = json.load(f)
+            out[o["nombre"] if kind == "app" else o["dominio"]] = o
+    return out
+
+
+def save(kind, key, obj):
+    d = APPS if kind == "app" else DOMS
+    write_atomic(os.path.join(d, f"{key}.json"), json.dumps(obj, indent=2, ensure_ascii=False) + "\n", 0o600)
+
+
+def delete(kind, key):
+    d = APPS if kind == "app" else DOMS
+    os.remove(os.path.join(d, f"{key}.json"))
+
+
+def backup_state():
+    os.makedirs(BACKUPS, mode=0o700, exist_ok=True)
+    ts = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    with tarfile.open(f"{BACKUPS}/estado-{ts}.tgz", "w:gz") as t:
+        for p in (ETC, DOVECOT_PASSWD, DKIM_DIR):
+            if os.path.exists(p):
+                t.add(p)
+    olds = sorted(f for f in os.listdir(BACKUPS) if f.startswith("estado-"))
+    for f in olds[:-60]:
+        os.remove(os.path.join(BACKUPS, f))
+
+
+def snapshot():
+    snap = {}
+    for d in (APPS, DOMS):
+        for fn in os.listdir(d):
+            with open(os.path.join(d, fn)) as f:
+                snap[os.path.join(d, fn)] = f.read()
+    return snap
+
+
+def restore(snap):
+    for d in (APPS, DOMS):
+        for fn in os.listdir(d):
+            p = os.path.join(d, fn)
+            if p not in snap:
+                os.remove(p)
+    for p, c in snap.items():
+        write_atomic(p, c, 0o600)
+
+
+def now():
+    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+# ---------- validación ----------
+def v_name(n):
+    n = n.strip().lower()
+    if not RE_NAME.match(n):
+        raise Err("Nombre inválido: 3 a 31 caracteres, minúsculas, números y guiones, empezando con letra (ej. nextcloud-ejemplo).")
+    return n
+
+
+def v_domain(d):
+    d = d.strip().lower().rstrip(".")
+    if not RE_DOMAIN.match(d):
+        raise Err(f"Dominio inválido: {d!r}")
+    return d
+
+
+def v_ips(s):
+    out = []
+    for part in re.split(r"[,\s]+", s.strip()):
+        if not part:
+            continue
+        try:
+            net = ipaddress.ip_network(part, strict=False)
+        except ValueError:
+            raise Err(f"IP o red inválida: {part!r}")
+        if net.version != 4:
+            raise Err(f"Solo IPv4 por ahora: {part}")
+        if net.prefixlen < 24:
+            raise Err(f"Red demasiado grande ({part}): como máximo /24.")
+        if net.is_loopback or net.is_unspecified:
+            raise Err(f"No se permite {part}.")
+        out.append(str(net))
+    if not out:
+        raise Err("Hay que indicar al menos una IP.")
+    return sorted(set(out))
+
+
+def v_from(s, doms):
+    out = []
+    for part in re.split(r"[,\s]+", s.strip().lower()):
+        if not part:
+            continue
+        if part.startswith("@"):
+            dom = v_domain(part[1:])
+            item = "@" + dom
+        else:
+            if part.count("@") != 1:
+                raise Err(f"Remitente inválido: {part!r} (usar direccion@dominio o @dominio)")
+            local, dom = part.split("@")
+            if not RE_LOCAL.match(local):
+                raise Err(f"Remitente inválido: {part!r}")
+            dom = v_domain(dom)
+            item = f"{local}@{dom}"
+        if dom not in doms:
+            raise Err(f"El dominio {dom} no está cargado en el gateway. Primero: Agregar un dominio.")
+        out.append(item)
+    if not out:
+        raise Err("Hay que indicar al menos un remitente.")
+    return sorted(set(out))
+
+
+def v_limit(s):
+    try:
+        n = int(str(s).strip())
+    except ValueError:
+        raise Err("El límite tiene que ser un número (envíos por hora).")
+    if not 1 <= n <= 20000:
+        raise Err("El límite tiene que estar entre 1 y 20000 envíos por hora.")
+    return n
+
+
+def v_tipo(t):
+    t = t.strip().lower()
+    if t not in TIPOS:
+        raise Err(f"Tipo inválido. Opciones: {', '.join(TIPOS)}")
+    return t
+
+
+# ---------- generación de configuración ----------
+def gen_all():
+    apps = load("app")
+    doms = load("dom")
+
+    # Dovecot: usuarios y hashes
+    lines = [f"{a['nombre']}:{a['hash']}" for a in apps.values()]
+    write_atomic(DOVECOT_PASSWD, "\n".join(lines) + ("\n" if lines else ""), 0o640, "dovecot")
+
+    # Postfix: dueños de cada remitente
+    owners = {}
+    for a in apps.values():
+        for f in a["remitentes"]:
+            owners.setdefault(f, []).append(a["nombre"])
+    sl = "".join(f"{k} {','.join(sorted(v))}\n" for k, v in sorted(owners.items()))
+    write_atomic(SENDER_LOGIN, "# GENERADO por mailgw-ctl — no editar\n" + sl, 0o644)
+    sa = "".join(f"{a['nombre']} REJECT Cuenta suspendida en el gateway de correo\n"
+                 for a in apps.values() if a["estado"] != "activa")
+    write_atomic(SASL_ACCESS, "# GENERADO por mailgw-ctl — no editar\n" + sa, 0o644)
+    run(["postmap", SENDER_LOGIN])
+    run(["postmap", SASL_ACCESS])
+
+    # postfwd: límite e IP por cuenta; sin reglas = rechazo
+    pf = ["# GENERADO por mailgw-ctl — no editar"]
+    for a in apps.values():
+        n = a["nombre"]
+        pf.append(f"# {n}")
+        pf.append(f"id=RATE_{n} ; sasl_username=={n} ; action=rate(sasl_username/{a['limite']}/3600/450 4.7.1 Limite de envios por hora superado para esta cuenta)")
+        pf.append(f"id=IPOK_{n} ; sasl_username=={n} ; client_address={', '.join(a['ips'])} ; action=DUNNO")
+        pf.append(f"id=IPNO_{n} ; sasl_username=={n} ; action=REJECT IP no autorizada para esta cuenta")
+    pf.append("id=SINREGLAS ; sasl_username=^.+$ ; action=REJECT Cuenta sin configuracion en el gateway")
+    pf_txt = "\n".join(pf) + "\n"
+    write_atomic(POSTFWD_CF + ".new", pf_txt, 0o644)
+    chk = run(["postfwd", "-f", POSTFWD_CF + ".new", "-C"], check=False)
+    if chk.stdout.count("Rule ") < pf_txt.count("\nid="):
+        os.remove(POSTFWD_CF + ".new")
+        raise Err("postfwd rechazó la configuración generada:\n" + chk.stdout + chk.stderr)
+    os.replace(POSTFWD_CF + ".new", POSTFWD_CF)
+
+    # OpenDKIM
+    kt, st = [], []
+    for d in doms.values():
+        dom, sel = d["dominio"], d["selector"]
+        kt.append(f"{sel}._domainkey.{dom} {dom}:{sel}:{DKIM_KEYS}/{dom}.{sel}.private")
+        st.append(f"*@{dom} {sel}._domainkey.{dom}")
+    write_atomic(f"{DKIM_DIR}/KeyTable", "\n".join(kt) + ("\n" if kt else ""), 0o640, "opendkim")
+    write_atomic(f"{DKIM_DIR}/SigningTable", "\n".join(st) + ("\n" if st else ""), 0o640, "opendkim")
+    run(["opendkim", "-n"])
+
+    # nftables: el 587 solo desde las IP de las cuentas
+    elems = ["127.0.0.1"] + sorted({ip for a in apps.values() for ip in a["ips"]})
+    zbx = ""
+    if ZABBIX_SERVER:
+        try:
+            zip_ = ipaddress.ip_address(ZABBIX_SERVER)
+        except ValueError:
+            raise Err(f"ZABBIX_SERVER inválido en {CONF}: {ZABBIX_SERVER!r} (tiene que ser una IP)")
+        zbx = f'tcp dport 10050 ip saddr {zip_} accept comment "agente zabbix"'
+    nft = NFT_TEMPLATE.replace("@ELEMS@", ", ".join(elems)).replace("@ZABBIX@", zbx)
+    write_atomic(NFT_CONF + ".new", nft, 0o644)
+    run(["nft", "-c", "-f", NFT_CONF + ".new"])
+    os.replace(NFT_CONF + ".new", NFT_CONF)
+
+    # aplicar
+    run(["nft", "-f", NFT_CONF])
+    run(["systemctl", "reload", "postfwd"])
+    run(["systemctl", "reload", "opendkim"])
+    run(["postfix", "reload"])
+
+
+NFT_TEMPLATE = """#!/usr/sbin/nft -f
+# GENERADO por mailgw-ctl — no editar (el set "apps" sale de las cuentas cargadas)
+# Solo se reemplaza la tabla propia (no "flush ruleset"): así no se borran los bloqueos de fail2ban (tabla f2b-table).
+table inet filter {}
+delete table inet filter
+table inet filter {
+  set apps {
+    type ipv4_addr; flags interval;
+    elements = { @ELEMS@ }
+  }
+  chain input {
+    type filter hook input priority 0; policy drop;
+    iif lo accept
+    ct state established,related accept
+    ct state invalid drop
+    ip protocol icmp accept
+    tcp dport 22 accept
+    tcp dport 80 accept comment "certbot"
+    tcp dport 587 ip saddr @apps accept
+    @ZABBIX@
+  }
+  chain forward { type filter hook forward priority 0; policy drop; }
+  chain output { type filter hook output priority 0; policy accept; }
+}
+"""
+
+
+# ---------- DNS ----------
+def dkim_pub(dom, sel):
+    with open(f"{DKIM_KEYS}/{dom}.{sel}.txt") as f:
+        txt = f.read()
+    parts = re.findall(r'"([^"]*)"', txt)
+    val = "".join(parts)
+    m = re.search(r"p=([A-Za-z0-9+/=]+)", val)
+    return m.group(1) if m else ""
+
+
+def _txt(ans):
+    return ["".join(s.decode() for s in r.strings) for r in ans]
+
+
+def dns_txt(name):
+    """Consulta por el resolver local (puede tener respuestas viejas en caché)."""
+    import dns.resolver
+    try:
+        return _txt(dns.resolver.resolve(name, "TXT", lifetime=8))
+    except Exception:
+        return []
+
+
+def dns_txt_auth(name):
+    """Consulta directo a los DNS autoritativos de la zona (sin caché).
+    Devuelve (lista, True) o (None, False) si no se pudo consultar."""
+    import dns.resolver, dns.exception
+    try:
+        zone = dns.resolver.zone_for_name(name, lifetime=8)
+        ips = []
+        for ns in dns.resolver.resolve(zone, "NS", lifetime=8):
+            try:
+                ips += [r.address for r in dns.resolver.resolve(ns.target, "A", lifetime=8)]
+            except dns.exception.DNSException:
+                pass
+        if not ips:
+            return None, False
+        r = dns.resolver.Resolver(configure=False)
+        r.nameservers, r.lifetime = ips, 10
+        try:
+            return _txt(r.resolve(name, "TXT")), True
+        except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+            return [], True
+    except dns.exception.DNSException:
+        return None, False
+
+
+def _p(txt):
+    m = re.search(r"p=([A-Za-z0-9+/=]+)", txt.replace(" ", ""))
+    return m.group(1) if m else ""
+
+
+def check_domain(dom):
+    """Lista de chequeos: dict(que, ok, msg, registro=(tipo, nombre, valor) o None, accion)."""
+    import spf
+    d = load("dom")[dom]
+    sel = d["selector"]
+    pub = dkim_pub(dom, sel)
+    res = []
+
+    # DKIM: primero a los autoritativos (sin caché); si no se puede, al resolver local
+    name = f"{sel}._domainkey.{dom}"
+    dk_rec = ("TXT", name, f"v=DKIM1; k=rsa; p={pub}")
+    auth, pudo = dns_txt_auth(name)
+    local = dns_txt(name)
+    fuente = auth if pudo else local
+    pubs = [_p(t) for t in fuente if _p(t)]
+    if pub in pubs:
+        nota = ""
+        if pudo and pub not in [_p(t) for t in local]:
+            nota = " (Está publicado; algunos servidores todavía tienen guardada la respuesta vieja y pueden tardar hasta una hora en verlo. No hace falta volver a cargarlo.)"
+        res.append(dict(que="DKIM", ok=True, msg="Clave publicada correctamente." + nota, registro=None, accion=""))
+    elif pubs:
+        res.append(dict(que="DKIM", ok=False, registro=dk_rec, accion="reemplazar el registro existente por este",
+                        msg=f"El registro {name} existe pero la clave no coincide (¿se cortó al copiarla?). Hay que reemplazarlo por el valor completo."))
+    else:
+        res.append(dict(que="DKIM", ok=False, registro=dk_rec, accion="crear",
+                        msg=f"No está publicado el registro {name}. Si lo cargaron hace un rato, esperá unos minutos y verificá de nuevo antes de pedir que lo carguen otra vez."))
+
+    # SPF
+    r, _ = spf.check2(i=GW_IP, s=f"postmaster@{dom}", h=GW_HOST)
+    auth, pudo = dns_txt_auth(dom)
+    spfs = [t for t in (auth if pudo else dns_txt(dom)) if t.lower().startswith("v=spf1")]
+    if r == "pass":
+        res.append(dict(que="SPF", ok=True, msg=f"El SPF de {dom} autoriza al gateway ({GW_IP}).", registro=None, accion=""))
+    elif len(spfs) > 1:
+        res.append(dict(que="SPF", ok=False, registro=None, accion="",
+                        msg=f"{dom} tiene {len(spfs)} registros SPF y tiene que haber uno solo. Hay que unificarlos en uno y agregarle ip4:{GW_IP}. Esto conviene que lo revise alguien con experiencia."))
+    elif not spfs:
+        res.append(dict(que="SPF", ok=False, registro=("TXT", dom, f"v=spf1 ip4:{GW_IP} ~all"), accion="crear",
+                        msg=f"{dom} no tiene SPF. Hay que crear el registro de abajo."))
+    else:
+        nuevo = re.sub(r"(?i)^v=spf1", f"v=spf1 ip4:{GW_IP}", spfs[0], count=1)
+        res.append(dict(que="SPF", ok=False, registro=("TXT", dom, nuevo), accion="REEMPLAZAR el SPF actual (no crear otro)",
+                        msg=f"El SPF de {dom} no autoriza al gateway (resultado: {r}). Actual: {spfs[0]}"))
+
+    # DMARC (resolver local: sigue CNAME a otras zonas)
+    dm = [t for t in dns_txt(f"_dmarc.{dom}") if t.lower().startswith("v=dmarc1")]
+    if dm:
+        res.append(dict(que="DMARC", ok=True, msg=dm[0], registro=None, accion=""))
+    else:
+        res.append(dict(que="DMARC", ok=False, registro=("TXT", f"_dmarc.{dom}", "v=DMARC1; p=none" + (f"; rua=mailto:{DMARC_RUA}" if DMARC_RUA else "")),
+                        accion="crear", msg=f"{dom} no tiene DMARC (recomendado, no obligatorio)."))
+    return res
+
+
+# ---------- textos de configuración por tipo de aplicación ----------
+def config_text(a, password):
+    u, h = a["nombre"], GW_HOST
+    frm = next((f for f in a["remitentes"] if not f.startswith("@")), "noreply" + a["remitentes"][0])
+    local, dom = frm.split("@")
+    head = (f"Servidor: {h}\nPuerto: 587\nCifrado: STARTTLS (no SSL/TLS directo)\n"
+            f"Autenticación: sí (PLAIN o LOGIN)\nUsuario: {u}\nContraseña: {password}\n"
+            f"Remitente: {frm}   (permitidos: {', '.join(a['remitentes'])})\n"
+            f"Solo funciona desde: {', '.join(a['ips'])}\n")
+    t = a["tipo"]
+    if t == "nextcloud":
+        occ = "sudo -u www-data php /var/www/nextcloud/occ config:system:set"
+        body = (f"Nextcloud (en el servidor de la aplicación; ajustar la ruta de occ):\n"
+                f"{occ} mail_smtpmode --value=smtp\n{occ} mail_smtphost --value={h}\n"
+                f"{occ} mail_smtpport --value=587 --type=integer\n{occ} mail_smtpsecure --value=''\n"
+                f"{occ} mail_smtpauth --value=true --type=boolean\n{occ} mail_smtpname --value={u}\n"
+                f"{occ} mail_smtppassword --value='{password}'\n{occ} mail_from_address --value={local}\n"
+                f"{occ} mail_domain --value={dom}\n"
+                f"Probar: Configuración de administración > Ajustes Básicos > Enviar correo.")
+    elif t == "moodle":
+        body = ("Moodle: Administración del sitio > Servidor > Correo electrónico > Configuración de correo saliente:\n"
+                f"  Servidores SMTP: {h}:587\n  Seguridad SMTP: TLS\n  Tipo de autenticación: LOGIN\n"
+                f"  Usuario SMTP: {u}\n  Contraseña SMTP: (la de arriba)\n  Dirección no-reply: {frm}\n"
+                "Probar: Administración del sitio > Servidor > Correo electrónico > Test de salida.")
+    elif t == "wordpress":
+        body = ("WordPress: plugin «WP Mail SMTP» > Otro SMTP:\n"
+                f"  Host SMTP: {h}  Cifrado: TLS  Puerto: 587  Autenticación: sí\n"
+                f"  Usuario: {u}  Contraseña: (la de arriba)  Email del remitente: {frm} (marcar «forzar»).\n"
+                "Probar: WP Mail SMTP > Herramientas > Prueba de email.")
+    elif t in ("drupal", "civicrm"):
+        body = ("CiviCRM: Administrar > Configuración del sistema > Correo saliente: SMTP,\n"
+                f"  servidor {h}, puerto 587, autenticación sí, usuario {u}, contraseña (la de arriba).\n"
+                f"  El remitente de CiviCRM (Direcciones de correo De) tiene que ser {frm}.\n"
+                "Drupal: módulo de correo (Symfony Mailer o SMTP) con los mismos datos, STARTTLS.")
+    elif t == "peertube":
+        body = ("PeerTube: config/production.yaml, sección smtp:\n"
+                f"  transport: smtp\n  hostname: {h}\n  port: 587\n  username: {u}\n  password: '(la de arriba)'\n"
+                f"  tls: false          # STARTTLS\n  disable_starttls: false\n  from_address: '{frm}'\n"
+                "Reiniciar PeerTube.")
+    elif t == "zabbix":
+        body = ("Zabbix: Alertas > Tipos de medio > Email:\n"
+                f"  Servidor SMTP: {h}  Puerto: 587  HELO: el nombre del servidor Zabbix  Email: {frm}\n"
+                f"  Seguridad: STARTTLS  Autenticación: usuario y contraseña ({u} / la de arriba).")
+    else:
+        body = "Cargar en la aplicación los datos de arriba (SMTP con STARTTLS en el 587)."
+    return head + "\n" + body + "\n"
+
+
+# ---------- comandos ----------
+def cmd_domain_add(a):
+    dom = v_domain(a.dominio)
+    doms = load("dom")
+    if dom in doms:
+        raise Err(f"El dominio {dom} ya está cargado.")
+    sel = "mgw" + datetime.date.today().strftime("%Y%m")
+    os.makedirs(DKIM_KEYS, exist_ok=True)
+    tmp = f"{DKIM_KEYS}/.gen-{dom}"
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp, mode=0o700)
+    run(["opendkim-genkey", "-b", "2048", "-h", "sha256", "-s", sel, "-d", dom, "-D", tmp])
+    os.replace(f"{tmp}/{sel}.private", f"{DKIM_KEYS}/{dom}.{sel}.private")
+    os.replace(f"{tmp}/{sel}.txt", f"{DKIM_KEYS}/{dom}.{sel}.txt")
+    os.rmdir(tmp)
+    for ext, mode in ((".private", 0o600), (".txt", 0o640)):
+        p = f"{DKIM_KEYS}/{dom}.{sel}{ext}"
+        shutil.chown(p, "opendkim", "opendkim")
+        os.chmod(p, mode)
+    save("dom", dom, {"dominio": dom, "selector": sel, "creado": now(), "creado_por": who()})
+    gen_all()
+    audit(f"domain-add {dom} selector={sel}")
+    print(f"Dominio {dom} agregado.\n")
+    cmd_domain_dns(argparse.Namespace(dominio=dom, todos=False))
+
+
+def cmd_domain_dns(a):
+    dom = v_domain(a.dominio)
+    doms = load("dom")
+    if dom not in doms:
+        raise Err(f"El dominio {dom} no está cargado.")
+    checks = check_domain(dom)
+    if a.todos:
+        sel = doms[dom]["selector"]
+        checks[0]["registro"] = ("TXT", f"{sel}._domainkey.{dom}", f"v=DKIM1; k=rsa; p={dkim_pub(dom, sel)}")
+        checks[0]["accion"] = checks[0]["accion"] or "ya está publicado"
+    falta = [c for c in checks if c["registro"] or not c["ok"]]
+    if not falta:
+        print(f"No falta ningún registro DNS para {dom}: DKIM, SPF y DMARC están bien.")
+        return
+    if a.todos:
+        print(f"Registros DNS de {dom} (incluye los que ya están bien publicados):\n")
+    else:
+        print(f"Registros DNS de {dom} que hay que cargar. Mandáselos a quien administra el DNS de {dom}:\n")
+    for c in falta:
+        print(f"== {c['que']}{' (recomendado)' if c['que'] == 'DMARC' else ''}: {c['msg']}")
+        if c["registro"]:
+            tipo, nombre, valor = c["registro"]
+            print(f"   Acción: {c['accion']}\n   Tipo:   {tipo}\n   Nombre: {nombre}\n   Valor:  {valor}")
+        print()
+    if any(c["que"] == "DKIM" and c["registro"] for c in falta):
+        print("Nota: la clave DKIM es larga. Si el panel pide partirla, se divide en trozos de hasta 255 caracteres "
+              "entre comillas dentro del mismo registro.")
+    print("Cuando los carguen, usá «Verificar los DNS de un dominio».")
+
+
+def cmd_domain_check(a):
+    dom = v_domain(a.dominio)
+    if dom not in load("dom"):
+        raise Err(f"El dominio {dom} no está cargado.")
+    checks = check_domain(dom)
+    for c in checks:
+        print(f"{'✅' if c['ok'] else '❌'} {c['que']}: {c['msg']}")
+    if all(c["ok"] or c["que"] == "DMARC" for c in checks):
+        print("\nTodo listo para enviar con este dominio.")
+    else:
+        print("\nFalta algo: los correos pueden caer en spam o ser rechazados hasta corregirlo.\n"
+              "Usá «Ver los registros DNS que faltan» para ver exactamente qué cargar.")
+
+
+def cmd_domain_list(a):
+    doms, apps = load("dom"), load("app")
+    if not doms:
+        print("No hay dominios cargados.")
+    for d in doms.values():
+        usan = [x["nombre"] for x in apps.values() if any(f.endswith("@" + d["dominio"]) for f in x["remitentes"])]
+        print(f"{d['dominio']:30} selector={d['selector']}  cuentas: {', '.join(usan) or '-'}")
+
+
+def cmd_domain_del(a):
+    dom = v_domain(a.dominio)
+    doms = load("dom")
+    if dom not in doms:
+        raise Err(f"El dominio {dom} no está cargado.")
+    usan = [x["nombre"] for x in load("app").values() if any(f.endswith("@" + dom) for f in x["remitentes"])]
+    if usan:
+        raise Err(f"No se puede borrar: lo usan las cuentas {', '.join(usan)}.")
+    sel = doms[dom]["selector"]
+    delete("dom", dom)
+    for ext in (".private", ".txt"):
+        p = f"{DKIM_KEYS}/{dom}.{sel}{ext}"
+        if os.path.exists(p):
+            os.replace(p, p + ".borrado-" + datetime.datetime.now().strftime("%Y%m%d%H%M%S"))
+    gen_all()
+    audit(f"domain-del {dom}")
+    print(f"Dominio {dom} quitado. Se puede borrar el registro {sel}._domainkey.{dom} del DNS.")
+
+
+def new_password():
+    return secrets.token_urlsafe(18)
+
+
+def hash_pw(p):
+    return run(["doveadm", "pw", "-s", "BLF-CRYPT", "-r", "10", "-p", p]).stdout.strip()
+
+
+def cmd_app_add(a):
+    name = v_name(a.nombre)
+    apps, doms = load("app"), load("dom")
+    if name in apps:
+        raise Err(f"Ya existe la cuenta {name}.")
+    ips, frm, lim, tipo = v_ips(a.ips), v_from(a.remitentes, doms), v_limit(a.limite), v_tipo(a.tipo)
+    pw = new_password()
+    obj = {"nombre": name, "tipo": tipo, "ips": ips, "remitentes": frm, "limite": lim, "estado": "activa",
+           "descripcion": (a.descripcion or "").strip()[:200], "hash": hash_pw(pw),
+           "creado": now(), "creado_por": who()}
+    save("app", name, obj)
+    gen_all()
+    audit(f"app-add {name} tipo={tipo} ips={','.join(ips)} remitentes={','.join(frm)} limite={lim}")
+    print(f"Cuenta {name} creada. Copiá estos datos ahora: la contraseña no se vuelve a mostrar.\n")
+    print(config_text(obj, pw))
+
+
+def get_app(n):
+    n = v_name(n)
+    apps = load("app")
+    if n not in apps:
+        raise Err(f"No existe la cuenta {n}.")
+    return apps[n]
+
+
+def cmd_app_list(a):
+    apps = load("app")
+    if a.simple:
+        for x in apps.values():
+            print(f"{x['nombre']}\t{x['estado']}\t{x['tipo']}")
+        return
+    if not apps:
+        print("No hay cuentas cargadas.")
+    for x in apps.values():
+        print(f"{x['nombre']:20} {x['estado']:10} {x['tipo']:10} {x['limite']:>5}/h  IP: {', '.join(x['ips'])}\n"
+              f"{'':20} remitentes: {', '.join(x['remitentes'])}" + (f"\n{'':20} {x['descripcion']}" if x.get('descripcion') else ""))
+
+
+def cmd_app_show(a):
+    x = get_app(a.nombre)
+    for k in ("nombre", "tipo", "estado", "ips", "remitentes", "limite", "descripcion", "creado", "creado_por", "modificado", "modificado_por"):
+        if k in x:
+            v = ", ".join(x[k]) if isinstance(x[k], list) else x[k]
+            print(f"{k:15} {v}")
+
+
+def touch(x):
+    x["modificado"], x["modificado_por"] = now(), who()
+
+
+def cmd_app_state(a, estado):
+    x = get_app(a.nombre)
+    if x["estado"] == estado:
+        print(f"La cuenta {x['nombre']} ya estaba {estado}.")
+        return
+    x["estado"] = estado
+    touch(x)
+    save("app", x["nombre"], x)
+    gen_all()
+    audit(f"app-{'resume' if estado == 'activa' else 'suspend'} {x['nombre']}")
+    print(f"Cuenta {x['nombre']}: {estado}.")
+
+
+def cmd_app_passwd(a):
+    x = get_app(a.nombre)
+    pw = new_password()
+    x["hash"] = hash_pw(pw)
+    touch(x)
+    save("app", x["nombre"], x)
+    gen_all()
+    audit(f"app-passwd {x['nombre']}")
+    print(f"Contraseña nueva de {x['nombre']} (no se vuelve a mostrar):\n\n   {pw}\n\n"
+          "La anterior dejó de funcionar: hay que cargar esta en la aplicación.")
+
+
+def cmd_app_edit(a):
+    x = get_app(a.nombre)
+    cambios = []
+    if a.ips:
+        x["ips"] = v_ips(a.ips); cambios.append("ips=" + ",".join(x["ips"]))
+    if a.remitentes:
+        x["remitentes"] = v_from(a.remitentes, load("dom")); cambios.append("remitentes=" + ",".join(x["remitentes"]))
+    if a.limite:
+        x["limite"] = v_limit(a.limite); cambios.append(f"limite={x['limite']}")
+    if a.descripcion is not None:
+        x["descripcion"] = a.descripcion.strip()[:200]; cambios.append("descripcion")
+    if not cambios:
+        raise Err("No se indicó ningún cambio.")
+    touch(x)
+    save("app", x["nombre"], x)
+    gen_all()
+    audit(f"app-edit {x['nombre']} {' '.join(cambios)}")
+    print(f"Cuenta {x['nombre']} modificada: {', '.join(cambios)}")
+
+
+def cmd_app_del(a):
+    x = get_app(a.nombre)
+    delete("app", x["nombre"])
+    gen_all()
+    audit(f"app-del {x['nombre']}")
+    print(f"Cuenta {x['nombre']} borrada.")
+
+
+# ---------- estado y logs ----------
+RE_LINE = re.compile(r"^(\S+) \S+ postfix/([\w/-]+)\[\d+\]: (.*)$")
+
+
+def read_log(hours=24):
+    since = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=hours)
+    lines = []
+    for p in (MAIL_LOG + ".1", MAIL_LOG):
+        if not os.path.exists(p):
+            continue
+        with open(p, errors="replace") as f:
+            for l in f:
+                m = RE_LINE.match(l)
+                if not m:
+                    continue
+                try:
+                    ts = datetime.datetime.fromisoformat(m.group(1))
+                except ValueError:
+                    continue
+                if ts >= since:
+                    lines.append((ts, m.group(2), m.group(3)))
+    return lines
+
+
+def stats(hours=24):
+    qid_user, st, rej = {}, {}, {}
+    lines = read_log(hours)
+    for ts, prog, msg in lines:
+        m = re.match(r"([0-9A-Za-z]+): client=.*sasl_username=(\S+)", msg)
+        if m:
+            qid_user[m.group(1)] = m.group(2)
+            continue
+        m = re.match(r"NOQUEUE: reject: .*?: (\d{3} [\d.]+ [^;]*);.*sasl_username=(\S+)", msg)
+        if m:
+            rej.setdefault(m.group(2), []).append(m.group(1))
+    for ts, prog, msg in lines:
+        m = re.match(r"([0-9A-Za-z]+): to=<[^>]*>.*status=(\w+)", msg)
+        if m and m.group(1) in qid_user:
+            u = qid_user[m.group(1)]
+            st.setdefault(u, {}).setdefault(m.group(2), 0)
+            st[u][m.group(2)] += 1
+    return st, rej
+
+
+def _day_window(dia):
+    if dia:
+        try:
+            d = datetime.date.fromisoformat(dia)
+        except ValueError:
+            raise Err("Día inválido: usar AAAA-MM-DD.")
+    else:
+        d = datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=1)
+    start = datetime.datetime.combine(d, datetime.time(0), tzinfo=datetime.timezone.utc)
+    return d, start, start + datetime.timedelta(days=1)
+
+
+def report_text(dia=None):
+    d, start, end = _day_window(dia)
+    hours = (datetime.datetime.now(datetime.timezone.utc) - start).total_seconds() / 3600 + 1
+    lines = [x for x in read_log(hours) if start <= x[0] < end]
+    apps = load("app")
+    qid_user, per = {}, {}
+    motivos = {}           # (cuenta, tipo, motivo) -> n
+    blank = lambda: dict(sent=0, deferred=0, bounced=0, rejected=0, authfail=0)
+    for ts, prog, msg in lines:
+        m = re.match(r"([0-9A-Za-z]+): client=.*sasl_username=(\S+)", msg)
+        if m:
+            qid_user[m.group(1)] = m.group(2)
+            continue
+        m = re.match(r"NOQUEUE: reject: .*?: \d{3} [\d.]+ ([^;]*);.*sasl_username=(\S+)", msg)
+        if m:
+            u = m.group(2)
+            per.setdefault(u, blank())["rejected"] += 1
+            k = (u, "rechazo", re.sub(r"<[^>]*>: ", "", m.group(1))[:110])
+            motivos[k] = motivos.get(k, 0) + 1
+            continue
+        m = re.search(r"authentication failed.*sasl_username=(\S+)", msg)
+        if m:
+            per.setdefault(m.group(1), blank())["authfail"] += 1
+    for ts, prog, msg in lines:
+        m = re.match(r"([0-9A-Za-z]+): to=<[^>@]*@([^>]*)>.*status=(sent|deferred|bounced)(?: \((.*)\))?", msg)
+        if m and m.group(1) in qid_user:
+            u, dom, st, why = qid_user[m.group(1)], m.group(2), m.group(3), m.group(4) or ""
+            per.setdefault(u, blank())[st] += 1
+            if st != "sent":
+                k = (u, "demora" if st == "deferred" else "rebote", f"{dom}: {why[:100]}")
+                motivos[k] = motivos.get(k, 0) + 1
+
+    tot = blank()
+    for v in per.values():
+        for k in tot:
+            tot[k] += v[k]
+    problemas = []
+    out = [f"Resumen del gateway de correo {GW_HOST} — {d.strftime('%d/%m/%Y')} (UTC)", ""]
+
+    # Estado general
+    out.append("ESTADO")
+    caidos = [s for s in ("postfix", "dovecot", "opendkim", "postfwd", "nftables", "fail2ban")
+              if run(["systemctl", "is-active", s], check=False).stdout.strip() != "active"]
+    out.append(f"  Servicios: {'todos activos' if not caidos else '❌ caídos: ' + ', '.join(caidos)}")
+    problemas += [f"servicio {s} caído" for s in caidos]
+    q = [l for l in run(["postqueue", "-j"], check=False).stdout.splitlines() if l.strip()]
+    out.append(f"  Cola ahora: {len(q)} mensajes")
+    if len(q) > 50:
+        problemas.append(f"{len(q)} mensajes en cola")
+    if os.path.exists("/usr/local/bin/mailgw-zabbix"):
+        c = run(["/usr/local/bin/mailgw-zabbix", "cert"], check=False).stdout.strip()
+        out.append(f"  Certificado: vence en {c or '?'} días")
+        if c.lstrip("-").isdigit() and int(c) < 15:
+            problemas.append(f"certificado vence en {c} días")
+        try:
+            with open("/var/lib/mailgw-zabbix/rbl.json") as f:
+                r = json.load(f)
+            out.append(f"  Listas negras: {'❌ ' + ', '.join(r['lists']) if r['listed'] else 'ninguna'} ({r['checked']} consultadas)")
+            if r["listed"]:
+                problemas.append("IP en lista negra")
+        except (OSError, ValueError, KeyError):
+            out.append("  Listas negras: sin datos")
+    f2b = run(["fail2ban-client", "status", "sshd"], check=False).stdout
+    ban = re.search(r"Currently banned:\s*(\d+)", f2b)
+    out.append(f"  SSH: {ban.group(1) if ban else '?'} IPs bloqueadas por fail2ban ahora")
+
+    # Por cuenta
+    out += ["", "POR CUENTA (enviados / demorados / rebotados / rechazados por el gateway / fallas de contraseña)"]
+    for n in sorted(set(apps) | set(per)):
+        v = per.get(n, blank())
+        est = apps[n]["estado"] if n in apps else "no es una cuenta"
+        out.append(f"  {n:24} {v['sent']:>5} / {v['deferred']:>4} / {v['bounced']:>4} / {v['rejected']:>4} / {v['authfail']:>4}   ({est})")
+    out.append(f"  {'TOTAL':24} {tot['sent']:>5} / {tot['deferred']:>4} / {tot['bounced']:>4} / {tot['rejected']:>4} / {tot['authfail']:>4}")
+    for k, lim, txt in (("rejected", 20, "rechazos"), ("authfail", 10, "fallas de contraseña"), ("bounced", 30, "rebotes")):
+        for n, v in per.items():
+            if v[k] > lim:
+                problemas.append(f"{n}: {v[k]} {txt}")
+
+    if motivos:
+        out += ["", "MOTIVOS (los más frecuentes)"]
+        for (u, t, why), c in sorted(motivos.items(), key=lambda x: -x[1])[:12]:
+            out.append(f"  {c:>4}  {u} · {t}: {why}")
+
+    # Cambios
+    cambios = []
+    if os.path.exists(AUDIT):
+        with open(AUDIT) as f:
+            for l in f:
+                try:
+                    ts = datetime.datetime.fromisoformat(l.split(" ", 1)[0])
+                except ValueError:
+                    continue
+                if start <= ts < end:
+                    cambios.append("  " + l.rstrip())
+    out += ["", "CAMBIOS EN EL GATEWAY"] + (cambios or ["  ninguno"])
+
+    out += ["", "Comandos útiles (en el servidor): mailgw-ctl status · mailgw-ctl log CUENTA · ver docs/administracion.md"]
+
+    # pflogsumm (solo para «ayer», que es lo que sabe calcular)
+    if d == datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=1):
+        pf = run(["pflogsumm", "-d", "yesterday", "--problems-first", "--detail", "5",
+                  "--no-no-msg-size", MAIL_LOG], check=False).stdout
+        if pf.strip():
+            out += ["", "=" * 72, "DETALLE (pflogsumm)", "=" * 72, pf.rstrip()]
+
+    asunto = f"[{GW_HOST}] Resumen {d.strftime('%d/%m')}: {tot['sent']} enviados"
+    if problemas:
+        asunto += f" · ⚠ {len(problemas)} a revisar"
+        out[1:1] = ["", "A REVISAR"] + [f"  ⚠ {p}" for p in problemas] + [""]
+    return asunto, "\n".join(out) + "\n"
+
+
+def cmd_report(a):
+    asunto, cuerpo = report_text(a.dia)
+    if not a.enviar:
+        print(f"Asunto: {asunto}\n\n{cuerpo}")
+        return
+    from email.message import EmailMessage
+    from email.utils import formatdate, make_msgid
+    dest = [x.strip() for x in a.enviar.split(",") if x.strip()]
+    for x in dest:
+        if not re.match(r"^[^@\s<>,]+@[^@\s<>,]+\.[a-z]{2,}$", x, re.I):
+            raise Err(f"Destinatario inválido: {x!r}")
+    m = EmailMessage()
+    m["From"] = f"Gateway de correo <{REPORT_FROM}>"
+    m["To"] = ", ".join(dest)
+    m["Subject"] = asunto
+    m["Date"] = formatdate(localtime=True)
+    m["Message-ID"] = make_msgid(domain=GW_HOST)
+    m.set_content(cuerpo)
+    run(["/usr/sbin/sendmail", "-f", REPORT_FROM, "--"] + dest, input=m.as_string())
+    print(f"Resumen enviado a {', '.join(dest)}: {asunto}")
+
+
+def cmd_status(a):
+    q = run(["postqueue", "-j"], check=False).stdout.splitlines()
+    msgs = [json.loads(l) for l in q if l.strip()]
+    print(f"Cola: {len(msgs)} mensajes pendientes" + (" (normal: 0)" if not msgs else ""))
+    for m in msgs[:10]:
+        r = m.get("recipients", [{}])[0]
+        print(f"  {m.get('queue_id')} de {m.get('sender')} a {r.get('address')}: {r.get('delay_reason', '')[:110]}")
+    st, rej = stats(24)
+    apps = load("app")
+    print("\nÚltimas 24 horas por cuenta (enviados / demorados / rebotados / rechazados por el gateway):")
+    for n in sorted(set(apps) | set(st) | set(rej)):
+        s = st.get(n, {})
+        estado = apps[n]["estado"] if n in apps else "¿borrada?"
+        print(f"  {n:20} {s.get('sent', 0):>5} / {s.get('deferred', 0):>4} / {s.get('bounced', 0):>4} / {len(rej.get(n, [])):>4}   ({estado})")
+        for motivo in sorted(set(rej.get(n, [])))[:3]:
+            print(f"  {'':20} rechazo: {motivo[:100]}")
+    for ok, svc in ((run(["systemctl", "is-active", s], check=False).stdout.strip() == "active", s)
+                    for s in ("postfix", "dovecot", "opendkim", "postfwd", "nftables")):
+        if not ok:
+            print(f"\n❌ El servicio {svc} no está activo.")
+
+
+def cmd_log(a):
+    n = v_name(a.nombre) if a.nombre else None
+    lines = read_log(48)
+    qids = set()
+    if n:
+        for ts, prog, msg in lines:
+            m = re.match(r"([0-9A-Za-z]+): client=.*sasl_username=" + re.escape(n) + r"$", msg)
+            if m:
+                qids.add(m.group(1))
+    out = []
+    for ts, prog, msg in lines:
+        if n and not (f"sasl_username={n}" in msg or msg.split(":")[0] in qids):
+            continue
+        if not n and not re.search(r"status=|NOQUEUE: reject|authentication failed", msg):
+            continue
+        msg = re.sub(r", (proto|helo|relay|delays|dsn)=[^,]*", "", msg)
+        out.append(f"{ts.astimezone().strftime('%d/%m %H:%M')} {msg[:180]}")
+    print("\n".join(out[-a.lineas:]) or "Sin movimientos en las últimas 48 horas.")
+
+
+def cmd_test(a):
+    doms = load("dom")
+    frm = a.remitente.strip().lower()
+    if frm.count("@") != 1 or frm.split("@")[1] not in doms:
+        raise Err("El remitente tiene que ser una dirección de un dominio cargado.")
+    to = a.destino.strip()
+    if not re.match(r"^[^@\s<>]+@[^@\s<>]+\.[a-z]{2,}$", to, re.I):
+        raise Err("Dirección de destino inválida.")
+    msg = (f"From: {frm}\nTo: {to}\nSubject: Prueba del gateway de correo {GW_HOST}\n"
+           f"Date: {datetime.datetime.now().astimezone().strftime('%a, %d %b %Y %H:%M:%S %z')}\n\n"
+           f"Correo de prueba enviado desde {GW_HOST} por {who()}.\n"
+           "Si llegó, revisá en «Mostrar original» que SPF, DKIM y DMARC digan PASS.\n")
+    run(["/usr/sbin/sendmail", "-f", frm, "--", to], input=msg)
+    audit(f"test {frm} -> {to}")
+    print(f"Enviado de {frm} a {to}. Esperando el resultado...")
+    for _ in range(20):
+        time.sleep(2)
+        for ts, prog, m in reversed(read_log(1)):
+            if f"to=<{to}>" in m and "status=" in m:
+                print(m[m.index("to="):][:300])
+                return
+    print("Todavía sin resultado: mirarlo después en «Estado» o en el log.")
+
+
+def cmd_audit(a):
+    if not os.path.exists(AUDIT):
+        print("Sin registros.")
+        return
+    with open(AUDIT) as f:
+        print("".join(f.readlines()[-a.lineas:]))
+
+
+def cmd_regen(a):
+    gen_all()
+    audit("regen")
+    print("Configuración regenerada y aplicada.")
+
+
+def main():
+    p = argparse.ArgumentParser(prog="mailgw-ctl", description=f"Administración del gateway {GW_HOST}")
+    sp = p.add_subparsers(dest="cmd", required=True)
+    for c in ("domain-add", "domain-dns", "domain-check", "domain-del"):
+        s = sp.add_parser(c); s.add_argument("dominio")
+        if c == "domain-dns":
+            s.add_argument("--todos", action="store_true", help="mostrar también el DKIM aunque ya esté publicado")
+    sp.add_parser("domain-list")
+    s = sp.add_parser("app-add")
+    s.add_argument("nombre"); s.add_argument("--tipo", required=True); s.add_argument("--ips", required=True)
+    s.add_argument("--remitentes", required=True); s.add_argument("--limite", default="200"); s.add_argument("--descripcion", default="")
+    s = sp.add_parser("app-list"); s.add_argument("--simple", action="store_true")
+    for c in ("app-show", "app-suspend", "app-resume", "app-passwd", "app-del"):
+        s = sp.add_parser(c); s.add_argument("nombre")
+    s = sp.add_parser("app-edit")
+    s.add_argument("nombre"); s.add_argument("--ips"); s.add_argument("--remitentes"); s.add_argument("--limite"); s.add_argument("--descripcion")
+    sp.add_parser("status")
+    s = sp.add_parser("report"); s.add_argument("--dia", help="AAAA-MM-DD (UTC); por defecto ayer"); s.add_argument("--enviar", help="destinatarios separados por coma")
+    s = sp.add_parser("log"); s.add_argument("nombre", nargs="?"); s.add_argument("--lineas", type=int, default=40)
+    s = sp.add_parser("test"); s.add_argument("remitente"); s.add_argument("destino")
+    s = sp.add_parser("audit"); s.add_argument("--lineas", type=int, default=50)
+    sp.add_parser("regen")
+    a = p.parse_args()
+
+    if not GW_HOST or not GW_IP:
+        print(f"Falta configurar GW_HOST y GW_IP en {CONF} (ver config/mailgw.conf.example).", file=sys.stderr)
+        sys.exit(2)
+    if os.geteuid() != 0:
+        print("mailgw-ctl tiene que correr como root (o vía sudo desde el menú).", file=sys.stderr)
+        sys.exit(2)
+    os.umask(0o022)   # los permisos sensibles se fijan explícitamente (JSON 600, dirs 700, claves 600)
+    for d in (APPS, DOMS):
+        os.makedirs(d, mode=0o700, exist_ok=True)
+    escribe = a.cmd in ("domain-add", "domain-del", "app-add", "app-suspend", "app-resume", "app-passwd", "app-edit", "app-del", "regen")
+    lockf = open(LOCK, "w")
+    try:
+        snap = None
+        if escribe:
+            fcntl.flock(lockf, fcntl.LOCK_EX)
+            backup_state()
+            snap = snapshot()
+        fn = {"domain-add": cmd_domain_add, "domain-dns": cmd_domain_dns, "domain-check": cmd_domain_check,
+              "domain-del": cmd_domain_del, "domain-list": cmd_domain_list, "app-add": cmd_app_add,
+              "app-list": cmd_app_list, "app-show": cmd_app_show, "app-passwd": cmd_app_passwd,
+              "app-suspend": lambda x: cmd_app_state(x, "suspendida"), "app-resume": lambda x: cmd_app_state(x, "activa"),
+              "app-edit": cmd_app_edit, "app-del": cmd_app_del, "status": cmd_status, "report": cmd_report, "log": cmd_log,
+              "test": cmd_test, "audit": cmd_audit, "regen": cmd_regen}[a.cmd]
+        try:
+            fn(a)
+        except Err:
+            if snap is not None:   # volver al estado anterior y regenerar
+                restore(snap)
+                try:
+                    gen_all()
+                except Err as e2:
+                    print(f"ATENCIÓN: no se pudo regenerar el estado anterior: {e2}", file=sys.stderr)
+            raise
+    except Err as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        if escribe:
+            audit(f"ERROR {a.cmd}: {str(e).splitlines()[0][:150]}")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

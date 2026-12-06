@@ -1,14 +1,64 @@
 # mailgw
 
-Gateway de correo **saliente** para aplicaciones (Nextcloud, Moodle, WordPress, CiviCRM, PeerTube, Zabbix…), basado en Postfix, con un asistente de administración pensado para personas sin experiencia en correo.
+Gateway de correo **saliente** para aplicaciones web (Nextcloud, Moodle, WordPress, CiviCRM, PeerTube, Zabbix…), basado en Postfix, con un asistente de administración pensado para personas sin experiencia en correo.
 
-> Estructura inicial. El contenido se agrega en los próximos commits.
+En lugar de que cada servidor de aplicación mande correo por su cuenta (sin DKIM, con SPF a medias, desde IPs sin reputación), todas envían por un único gateway que autentica, controla y firma.
 
-## Estructura
+## Características
 
-| Directorio | Contenido |
+- **Solo envío.** No recibe correo de internet y no es un relay abierto: el puerto 25 escucha solo en loopback.
+- **Una cuenta por aplicación**, con:
+  - las IPs desde las que puede enviar (desde otra IP se rechaza, aunque la contraseña sea correcta);
+  - los remitentes permitidos (direcciones exactas o `@dominio`);
+  - un límite de envíos por hora;
+  - estado activa o suspendida.
+- **Envío por el 587** con STARTTLS y usuario y contraseña obligatorios.
+- **DKIM** por dominio, con claves de 2048 bits. Si la firma no está disponible, el correo queda en espera: nunca sale sin firmar.
+- **Verificación de DNS:** SPF, DKIM y DMARC, consultando directo a los DNS autoritativos. Indica exactamente qué registro cargar.
+- **Firewall generado:** el 587 queda abierto solo para las IPs de las cuentas cargadas.
+- **Asistente:**
+  - un menú (whiptail) para un usuario sin consola ni sudo general;
+  - una línea de comandos para root.
+- **Seguridad de los cambios:** cada cambio valida la configuración, hace un backup del estado y, si algo falla, vuelve atrás solo. Queda registrado quién hizo qué.
+- **Configuración lista para copiar** para cada tipo de aplicación.
+- **Resumen diario** por correo y **monitoreo con Zabbix**: cola, enviados, rebotes, rechazos, fallas de autenticación, listas negras y certificado.
+
+## Cómo funciona
+
+```
+aplicación ──587 STARTTLS + usuario/contraseña──▶ Postfix
+   nftables      ¿la IP de origen es de alguna cuenta?
+   Dovecot SASL  ¿usuario y contraseña correctos?
+   Postfix       ¿el remitente pertenece a la cuenta?  ¿la cuenta está suspendida?
+   postfwd       ¿la IP es de ESTA cuenta?  ¿superó su límite por hora?
+   OpenDKIM      firma
+   ──▶ entrega directa al destino
+```
+
+El estado (cuentas y dominios) vive en archivos JSON en `/etc/mailgw`. `mailgw-ctl` genera a partir de ellos la configuración de Dovecot, Postfix, postfwd, OpenDKIM y nftables, la valida y la aplica.
+
+## Estructura del repositorio
+
+| Ruta | Contenido |
 |---|---|
-| `src/` | Programas: `mailgw-ctl` (backend), `mailgw` (menú), `mailgw-zabbix` (métricas) |
-| `config/` | Plantillas de la configuración fija (Postfix, Dovecot, OpenDKIM, postfwd, SSH, sudo, fail2ban, cron…) |
-| `zabbix/` | Generador de la plantilla de Zabbix y plantilla generada |
-| `docs/` | Arquitectura, instalación, administración, problemas frecuentes, monitoreo, desarrollo |
+| `src/mailgw-ctl` | Backend (Python). Se instala en `/usr/local/sbin/` |
+| `src/mailgw` | Menú (bash + whiptail). Se instala en `/usr/local/bin/` |
+| `src/mailgw-zabbix` | Métricas para el agente de Zabbix. Se instala en `/usr/local/bin/` |
+| `config/` | Configuración fija de cada componente, con valores de ejemplo |
+| `zabbix/` | Generador de la plantilla de Zabbix y la plantilla generada |
+| `docs/` | Documentación |
+
+## Documentación
+
+- [Arquitectura](docs/arquitectura.md)
+- [Instalación y dependencias](docs/instalacion.md)
+- [Administración](docs/administracion.md)
+- [Problemas frecuentes](docs/problemas-frecuentes.md)
+- [Monitoreo](docs/monitoreo.md)
+- [Desarrollo](docs/desarrollo.md)
+
+## Estado
+
+En uso en producción en Ubuntu 26.04 LTS (Postfix 3.10, Dovecot 2.4). La instalación es manual, siguiendo [docs/instalacion.md](docs/instalacion.md). Un script de instalación completa está pendiente.
+
+La interfaz y los mensajes están en castellano.

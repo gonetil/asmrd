@@ -1,0 +1,224 @@
+zabbix_export:
+  version: '6.0'
+  groups:
+    - uuid: 8af571d65e5b40b2ad41761a261c6327
+      name: Templates/Applications
+  templates:
+    - uuid: b7c54447a51d4a47829ec03eddfc2d14
+      template: 'Template Mailgw Relay'
+      name: 'Template Mailgw Relay'
+      description: 'Gateway de correo saliente mailgw (Postfix + postfwd + OpenDKIM). Ver docs/monitoreo.md.'
+      groups:
+        - name: Templates/Applications
+      items:
+        - uuid: 8079806079024688bcba69c3895f296a
+          name: 'Correo: mensajes en cola'
+          key: 'mailgw.queue'
+          delay: 1m
+          history: 30d
+          triggers:
+            - uuid: b5e54ac4b4fe4c76859146eced275d10
+              expression: 'min(/Template Mailgw Relay/mailgw.queue,15m)>50'
+              name: 'Gateway de correo: más de 50 mensajes en cola hace 15 min'
+              priority: WARNING
+              description: 'La cola no se vacía: destinos que rechazan o demoran. Revisar con mailgw-ctl status.'
+            - uuid: c64529dc21e84f76b3d8a291cbf4a5ef
+              expression: 'min(/Template Mailgw Relay/mailgw.queue,15m)>300'
+              name: 'Gateway de correo: más de 300 mensajes en cola'
+              priority: HIGH
+              description: 'Posible envío masivo o problema de entrega grave. Revisar mailgw-ctl status y suspender la cuenta si es spam.'
+            - uuid: 37178c06328848649bce5994000acdd9
+              expression: 'nodata(/Template Mailgw Relay/mailgw.queue,15m)=1'
+              name: 'Gateway de correo: sin datos del agente hace 15 min'
+              priority: AVERAGE
+        - uuid: 200176d22e354c6fb163cc99485fbc18
+          name: 'Correo: estadísticas de la última hora (JSON)'
+          key: 'mailgw.stats'
+          delay: 5m
+          history: 1d
+          trends: '0'
+          value_type: TEXT
+        - uuid: 41b3f4f124994874b4f4de1288ba00d6
+          name: 'Correo: enviados (última hora)'
+          key: 'mailgw.sent'
+          type: DEPENDENT
+          delay: '0'
+          history: 30d
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.sent
+          master_item:
+            key: mailgw.stats
+        - uuid: 4b73eac49c2c40b487fa52662d16c3c5
+          name: 'Correo: demorados (última hora)'
+          key: 'mailgw.deferred'
+          type: DEPENDENT
+          delay: '0'
+          history: 30d
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.deferred
+          master_item:
+            key: mailgw.stats
+          triggers:
+            - uuid: 4b83ea1bb0e54b52992538dba593eb30
+              expression: 'last(/Template Mailgw Relay/mailgw.deferred)>30'
+              name: 'Gateway de correo: más de 30 demorados en la última hora'
+              priority: WARNING
+              description: 'Muchos envíos demorados: un destino rechaza temporalmente (¿lista negra? ¿límite del destino?).'
+        - uuid: 3714dcf76ebd495ba7e76f7490cdf9ff
+          name: 'Correo: rebotados (última hora)'
+          key: 'mailgw.bounced'
+          type: DEPENDENT
+          delay: '0'
+          history: 30d
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.bounced
+          master_item:
+            key: mailgw.stats
+          triggers:
+            - uuid: eddd9283583c4f039302381c211ad662
+              expression: 'last(/Template Mailgw Relay/mailgw.bounced)>30'
+              name: 'Gateway de correo: más de 30 rebotados en la última hora'
+              priority: WARNING
+              description: 'Muchos rebotes: direcciones inexistentes o rechazo por reputación. Revisar mailgw-ctl log.'
+        - uuid: 8f49e5d07dea4f248f08588e68bb9418
+          name: 'Correo: rechazados por el gateway (última hora)'
+          key: 'mailgw.rejected'
+          type: DEPENDENT
+          delay: '0'
+          history: 30d
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.rejected
+          master_item:
+            key: mailgw.stats
+          triggers:
+            - uuid: a32fba0e487f43b9910fe24f1f6ac9af
+              expression: 'last(/Template Mailgw Relay/mailgw.rejected)>20'
+              name: 'Gateway de correo: más de 20 rechazados por el gateway en la última hora'
+              priority: WARNING
+              description: 'Una aplicación está mal configurada (remitente, IP) o una cuenta comprometida intenta enviar. Revisar mailgw-ctl status.'
+        - uuid: 8eb8d1fbbf9649e4928f6209c687d7a6
+          name: 'Correo: fallas de autenticación (última hora)'
+          key: 'mailgw.authfail'
+          type: DEPENDENT
+          delay: '0'
+          history: 30d
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.authfail
+          master_item:
+            key: mailgw.stats
+          triggers:
+            - uuid: e9b2a53950f54e2d86a1ccc89265337d
+              expression: 'last(/Template Mailgw Relay/mailgw.authfail)>10'
+              name: 'Gateway de correo: más de 10 fallas de autenticación en la última hora'
+              priority: WARNING
+              description: 'Contraseña vieja en alguna aplicación o intento de adivinar contraseñas.'
+        - uuid: ffd9d3829d93481f8c7e3182b750c35b
+          name: 'Correo: días hasta el vencimiento del certificado'
+          key: 'mailgw.cert.days'
+          delay: 6h
+          history: 30d
+          units: d
+          triggers:
+            - uuid: bebd7885bd3f4335b3c22bd06d4d7586
+              expression: 'last(/Template Mailgw Relay/mailgw.cert.days)<15'
+              name: 'Gateway de correo: el certificado vence en menos de 15 días'
+              priority: WARNING
+              description: 'certbot no está renovando. Probar certbot renew --dry-run (necesita el puerto 80).'
+            - uuid: 5e22d7ef1b6145b284d60e3cbadb0088
+              expression: 'last(/Template Mailgw Relay/mailgw.cert.days)<5'
+              name: 'Gateway de correo: el certificado vence en menos de 5 días'
+              priority: HIGH
+        - uuid: ab7fbb2db0b34a02ae740849c515601f
+          name: 'Correo: listas negras (JSON)'
+          key: 'mailgw.rbl'
+          delay: 30m
+          history: 7d
+          trends: '0'
+          value_type: TEXT
+        - uuid: da87e663175a4e2ca1ad16904be583ed
+          name: 'Correo: listas negras donde figura la IP'
+          key: 'mailgw.rbl.listed'
+          type: DEPENDENT
+          delay: '0'
+          history: 30d
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.listed
+          master_item:
+            key: mailgw.rbl
+          triggers:
+            - uuid: a1c7aefd0eef471fadfac7662d147df3
+              expression: 'last(/Template Mailgw Relay/mailgw.rbl.listed)>0'
+              name: 'Gateway de correo: la IP del gateway está en una lista negra'
+              priority: HIGH
+              description: 'Ver qué lista en el último valor de «Correo: listas negras (JSON)» y pedir la baja. Revisar si alguna cuenta mandó spam.'
+            - uuid: bdc20cf5aea44d88abe7db5c79a37877
+              expression: 'last(/Template Mailgw Relay/mailgw.rbl.listed)<0'
+              name: 'Gateway de correo: no se pudo verificar listas negras'
+              priority: INFO
+        - uuid: ee173ce3e7b1497eb3147b09a39a3000
+          name: 'Correo: escucha submission 587'
+          key: 'net.tcp.listen[587]'
+          delay: 1m
+          history: 7d
+          triggers:
+            - uuid: db22f111442846639a759da4f7339ac8
+              expression: 'max(/Template Mailgw Relay/net.tcp.listen[587],3m)=0'
+              name: 'Gateway de correo: no escucha submission 587'
+              priority: HIGH
+              description: 'Servicio caído: systemctl status postfix postfwd'
+        - uuid: 2ea7ba1990fb448eb945b190965e5c28
+          name: 'Correo: escucha Postfix local 25'
+          key: 'net.tcp.listen[25]'
+          delay: 1m
+          history: 7d
+          triggers:
+            - uuid: 955aed835c344027a3d79d31efb8d8ba
+              expression: 'max(/Template Mailgw Relay/net.tcp.listen[25],3m)=0'
+              name: 'Gateway de correo: no escucha Postfix local 25'
+              priority: HIGH
+              description: 'Servicio caído: systemctl status postfix postfwd'
+        - uuid: 696121f7b3424b3fb85b0e788cb4d9a4
+          name: 'Correo: escucha postfwd 10040'
+          key: 'net.tcp.listen[10040]'
+          delay: 1m
+          history: 7d
+          triggers:
+            - uuid: 97eb622fbc9743eaa41e0d00de05e14b
+              expression: 'max(/Template Mailgw Relay/net.tcp.listen[10040],3m)=0'
+              name: 'Gateway de correo: no escucha postfwd 10040'
+              priority: HIGH
+              description: 'Servicio caído: systemctl status postfix postfwd'
+        - uuid: 83c4acab414c4869ae0dbf6c6a41d6d8
+          name: 'Correo: procesos opendkim'
+          key: 'proc.num[opendkim]'
+          delay: 1m
+          history: 7d
+          triggers:
+            - uuid: f639a7399f874232ab5b43a5c41f3d1a
+              expression: 'max(/Template Mailgw Relay/proc.num[opendkim],3m)=0'
+              name: 'Gateway de correo: opendkim no está corriendo'
+              priority: HIGH
+              description: 'Sin opendkim los correos quedan en espera (no salen sin firmar). systemctl restart opendkim'
+        - uuid: b54085008e424c26935e60cbedf94c67
+          name: 'Correo: procesos dovecot'
+          key: 'proc.num[dovecot]'
+          delay: 1m
+          history: 7d
+          triggers:
+            - uuid: 9b425903673d425c96d7f235dfb5ff58
+              expression: 'max(/Template Mailgw Relay/proc.num[dovecot],3m)=0'
+              name: 'Gateway de correo: dovecot no está corriendo'
+              priority: HIGH
+              description: 'Sin dovecot ninguna aplicación puede autenticarse. systemctl restart dovecot'

@@ -1,0 +1,17 @@
+# /etc/mailgw/mailgw.conf — datos propios de esta instalación de mailgw
+# Formato CLAVE=valor (se lee desde Python y desde bash). Sin comentarios al final de la línea.
+
+# Nombre público del gateway: tiene que coincidir con el registro A, el PTR y el certificado.
+GW_HOST=relay.example.org
+
+# IPv4 pública desde la que sale el correo (la que va en el SPF de cada dominio).
+GW_IP=192.0.2.10
+
+# Remitente del resumen diario (de un dominio cargado en el gateway).
+REPORT_FROM=relay@example.org
+
+# Buzón para los reportes DMARC que el asistente sugiere al verificar un dominio (opcional).
+DMARC_RUA=dmarc-reports@example.org
+
+# IP del servidor Zabbix que consulta al agente en el 10050 (opcional; vacío = puerto cerrado).
+ZABBIX_SERVER=

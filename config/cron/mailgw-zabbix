@@ -1,0 +1,2 @@
+# /etc/cron.d/mailgw-zabbix — consulta de listas negras (caché en /var/lib/mailgw-zabbix/rbl.json)
+*/30 * * * * root /usr/local/bin/mailgw-zabbix rbl-update

@@ -1,0 +1,8 @@
+# /etc/default/postfwd — política por cuenta (IP permitida y límite por hora).
+# /etc/postfix/postfwd.cf lo genera mailgw-ctl.
+STARTUP=1
+CONF=/etc/postfix/postfwd.cf
+INET=127.0.0.1
+PORT=10040
+RUNAS="postfw"
+ARGS="--summary=600 --cache=600 --cache-rdomain-only --cache-no-size"

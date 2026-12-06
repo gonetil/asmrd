@@ -1,0 +1,26 @@
+# Problemas frecuentes
+
+## Lo que ve la aplicación
+
+| Error | Causa | Qué hacer |
+|---|---|---|
+| No conecta, o timeout en el 587 | La IP de la aplicación no pertenece a ninguna cuenta (firewall) | `app-show` y `app-edit --ips` |
+| `535 authentication failed` | Usuario o contraseña incorrectos. **El usuario es el nombre de la cuenta**, no una dirección | Corregirlo en la aplicación, o `app-passwd` |
+| `553 Sender address rejected: not owned by user X` | El remitente no está permitido para esa cuenta | Corregir el remitente en la aplicación, o `app-edit --remitentes`. Ojo: muchas aplicaciones usan un `noreply@` distinto del remitente principal |
+| `554 IP no autorizada para esta cuenta` | Credenciales correctas usadas desde otra IP | Si es legítimo, `app-edit --ips`. Si no, **`app-passwd` ya**: la contraseña se filtró |
+| `554 Cuenta suspendida` | La cuenta está suspendida | `app-resume` |
+| `554 Cuenta sin configuracion en el gateway` | Hay usuario en Dovecot pero no reglas en postfwd (estado incoherente) | `mailgw-ctl regen` |
+| `450 Limite de envios por hora superado` | La cuenta superó su límite | Revisar con `log`. Si es legítimo, `app-edit --limite`; si es spam, suspender |
+| `451 Server configuration problem` | postfwd no responde | `systemctl restart postfwd` |
+| Correos demorados con error de milter | OpenDKIM caído | `systemctl restart opendkim` y después `postqueue -f` |
+| Llega a spam con SPF, DKIM y DMARC en `pass` | Reputación de la IP o del remitente, o contenido | Revisar listas negras y esperar a que la IP gane reputación |
+
+## Del lado del servidor
+
+- **`postfwd -C` sale con código 1 aunque la configuración esté bien.** Por eso se valida contando las reglas que muestra.
+- **nftables:** después de cambiar `/etc/nftables.conf` hay que hacer `nft -f`. `mailgw-ctl` ya lo hace.
+- **Un registro DNS recién cargado aparece como ausente.** El resolver local puede tener en caché la respuesta anterior. `domain-check` consulta a los autoritativos y avisa si el registro ya está publicado pero otros todavía no lo ven.
+- **Dovecot 2.4** cambió mucho la sintaxis respecto de 2.3: las guías viejas no sirven tal cual.
+- **Aplicaciones que no mandan Message-ID** (por ejemplo, Zabbix): Postfix lo agrega gracias a `local_header_rewrite_clients = ... permit_sasl_authenticated`. Sin Message-ID, los correos suelen ir a spam.
+- **Spamhaus** no responde a consultas que llegan desde resolvers públicos o de muchos proveedores de hosting. Para verificar la IP, usar https://check.spamhaus.org.
+- **LXC con Ubuntu 26.04:** sin `nesting=1`, systemd no levanta la red.

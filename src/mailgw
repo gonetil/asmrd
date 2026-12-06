@@ -1,0 +1,148 @@
+#!/bin/bash
+# mailgw — menú del gateway de correo (para el usuario mailadmin, vía SSH ForceCommand)
+# Toda acción pasa por: sudo /usr/local/sbin/mailgw-ctl <subcomando> <args>  (que valida las entradas)
+set -u
+CTL=(sudo -n /usr/local/sbin/mailgw-ctl)
+[ "$(id -u)" -eq 0 ] && CTL=(/usr/local/sbin/mailgw-ctl)
+GW_HOST=$(sed -n 's/^GW_HOST=["\x27]\{0,1\}\([^"\x27]*\).*/\1/p' /etc/mailgw/mailgw.conf 2>/dev/null)
+T="Gateway de correo ${GW_HOST}"
+export NEWT_COLORS='root=,blue'
+TMP=$(mktemp); trap 'rm -f "$TMP"' EXIT
+H=$(( $(tput lines 2>/dev/null || echo 24) - 4 )); W=$(( $(tput cols 2>/dev/null || echo 80) - 4 ))
+[ $H -gt 40 ] && H=40; [ $W -gt 110 ] && W=110; [ $H -lt 20 ] && H=20; [ $W -lt 70 ] && W=70
+
+caja() { whiptail --title "$T" --scrolltext --textbox "$TMP" $H $W; }
+ctl() { "${CTL[@]}" "$@" >"$TMP" 2>&1; local rc=$?; return $rc; }
+ver() { ctl "$@"; caja; }
+# Salida en pantalla normal (para poder copiar contraseñas y registros DNS con el mouse)
+plano() { ctl "$@"; local rc=$?; clear; cat "$TMP"; echo; read -r -p "Copiá lo que necesites y apretá Enter para volver al menú... " _; return $rc; }
+pedir() { whiptail --title "$T" --inputbox "$1" 12 $W "${2:-}" 3>&1 1>&2 2>&3; }
+si() { whiptail --title "$T" --yesno "$1" 12 $W; }
+aviso() { whiptail --title "$T" --msgbox "$1" 14 $W; }
+
+elegir_app() {
+  "${CTL[@]}" app-list --simple >"$TMP" 2>&1 || { caja; return 1; }
+  local items=()
+  while IFS=$'\t' read -r n e t; do items+=("$n" "$e ($t)"); done <"$TMP"
+  [ ${#items[@]} -eq 0 ] && { aviso "Todavía no hay aplicaciones cargadas."; return 1; }
+  whiptail --title "$T" --menu "${1:-Elegí la aplicación}" $H $W $((H-8)) "${items[@]}" 3>&1 1>&2 2>&3
+}
+
+elegir_dominio() {
+  "${CTL[@]}" domain-list >"$TMP" 2>&1 || { caja; return 1; }
+  local items=()
+  while read -r d sel _; do [[ $sel == selector=* ]] && items+=("$d" "${sel#selector=}"); done <"$TMP"
+  [ ${#items[@]} -eq 0 ] && { aviso "Todavía no hay dominios cargados. Usá «Agregar un dominio»."; return 1; }
+  whiptail --title "$T" --menu "Elegí el dominio" $H $W $((H-8)) "${items[@]}" 3>&1 1>&2 2>&3
+}
+
+agregar_dominio() {
+  aviso "Agregar un dominio se hace UNA vez por dominio (ej. example.org).
+
+El gateway genera la clave de firma (DKIM) y te muestra los registros DNS que hay que mandarle a quien administra ese dominio. Cuando los carguen, usá «Verificar los DNS de un dominio» hasta que todo esté en verde."
+  local d; d=$(pedir "Dominio (sin www, ej. example.org):") || return
+  si "¿Agregar el dominio $d?" || return
+  plano domain-add "$d"
+}
+
+alta_app() {
+  aviso "Dar de alta una aplicación (Nextcloud, Moodle, WordPress...).
+
+Vas a necesitar:
+- un nombre corto (ej. nextcloud-ejemplo, moodle-campus)
+- la IP pública del servidor de la aplicación
+- la dirección de remitente (ej. nextcloud@example.org); su dominio tiene que estar cargado
+Al final se muestra la configuración y la contraseña para cargar en la aplicación."
+  local n tipo ips frm lim desc
+  n=$(pedir "Nombre de la cuenta (minúsculas, números y guiones):") || return
+  tipo=$(whiptail --title "$T" --menu "¿Qué tipo de aplicación es?" $H $W 8 \
+    nextcloud Nextcloud moodle Moodle wordpress WordPress drupal Drupal civicrm CiviCRM \
+    peertube PeerTube zabbix Zabbix otra Otra 3>&1 1>&2 2>&3) || return
+  ips=$(pedir "IP pública desde la que envía (varias separadas por coma):") || return
+  frm=$(pedir "Remitente permitido (ej. nextcloud@example.org; @dominio permite todo el dominio):") || return
+  lim=$(pedir "Límite de envíos por hora:" 200) || return
+  desc=$(pedir "Descripción (opcional, ej. Nextcloud de la organización):") || return
+  si "Se va a crear:
+
+  Cuenta:      $n ($tipo)
+  IP:          $ips
+  Remitente:   $frm
+  Límite:      $lim por hora
+
+¿Confirmás?" || return
+  plano app-add "$n" --tipo "$tipo" --ips "$ips" --remitentes "$frm" --limite "$lim" --descripcion "$desc"
+}
+
+suspender() {
+  local n e; n=$(elegir_app "¿Qué aplicación querés suspender o reactivar?") || return
+  e=$(awk -F'\t' -v n="$n" '$1==n{print $2}' "$TMP")
+  if [ "$e" = activa ]; then
+    si "La cuenta $n está ACTIVA. ¿Suspenderla? La aplicación dejará de poder enviar correo." && ver app-suspend "$n"
+  else
+    si "La cuenta $n está SUSPENDIDA. ¿Reactivarla?" && ver app-resume "$n"
+  fi
+}
+
+clave() {
+  local n; n=$(elegir_app "¿A qué aplicación le cambiás la contraseña?") || return
+  si "Se genera una contraseña nueva para $n y la actual deja de funcionar en el momento. Vas a tener que cargarla en la aplicación. ¿Seguir?" || return
+  plano app-passwd "$n"
+}
+
+modificar() {
+  local n op v; n=$(elegir_app "¿Qué aplicación querés modificar?") || return
+  op=$(whiptail --title "$T" --menu "¿Qué querés cambiar de $n?" 15 $W 4 \
+    ips "IP desde la que envía" remitentes "Remitentes permitidos" limite "Límite por hora" descripcion "Descripción" 3>&1 1>&2 2>&3) || return
+  "${CTL[@]}" app-show "$n" >"$TMP" 2>&1
+  local actual; actual=$(awk -v k="$op" '$1==k{$1=""; sub(/^ +/,""); print}' "$TMP")
+  v=$(pedir "Nuevo valor para $op (actual: $actual):" "$actual") || return
+  si "¿Cambiar $op de $n a: $v ?" && ver app-edit "$n" "--$op" "$v"
+}
+
+borrar() {
+  local n; n=$(elegir_app "¿Qué aplicación querés BORRAR?") || return
+  si "¿Borrar la cuenta $n? La aplicación deja de poder enviar. (Para cortarla temporalmente usá Suspender.)" || return
+  local c; c=$(pedir "Para confirmar, escribí el nombre de la cuenta ($n):") || return
+  [ "$c" = "$n" ] && ver app-del "$n" || aviso "El nombre no coincide: no se borró nada."
+}
+
+prueba() {
+  local f t; f=$(pedir "Remitente (de un dominio cargado, ej. nextcloud@example.org):") || return
+  t=$(pedir "¿A qué dirección mando la prueba? (ideal: una cuenta de Gmail)") || return
+  plano test "$f" "$t"
+}
+
+while true; do
+  op=$(whiptail --title "$T" --nocancel --menu "¿Qué querés hacer?" $H $W 14 \
+    1 "Agregar un dominio" \
+    2 "Ver los registros DNS que faltan en un dominio" \
+    3 "Verificar los DNS de un dominio" \
+    4 "Dar de alta una aplicación" \
+    5 "Ver aplicaciones" \
+    6 "Suspender / reactivar una aplicación" \
+    7 "Cambiar la contraseña de una aplicación" \
+    8 "Modificar una aplicación (IP, remitentes, límite)" \
+    9 "Estado: cola, envíos y rechazos (24 h)" \
+    10 "Movimientos de una aplicación" \
+    11 "Enviar un correo de prueba" \
+    12 "Historial de cambios" \
+    13 "Borrar una aplicación" \
+    0 "Salir" 3>&1 1>&2 2>&3) || break
+  case $op in
+    1) agregar_dominio ;;
+    2) d=$(elegir_dominio) && plano domain-dns "$d" ;;
+    3) d=$(elegir_dominio) && ver domain-check "$d" ;;
+    4) alta_app ;;
+    5) ver app-list ;;
+    6) suspender ;;
+    7) clave ;;
+    8) modificar ;;
+    9) ver status ;;
+    10) n=$(elegir_app) && ver log "$n" ;;
+    11) prueba ;;
+    12) ver audit ;;
+    13) borrar ;;
+    0) break ;;
+  esac
+done
+clear

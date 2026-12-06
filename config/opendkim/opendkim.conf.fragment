@@ -1,0 +1,8 @@
+# Agregar al final de /etc/opendkim.conf (las tablas las genera mailgw-ctl)
+# Además: usermod -aG opendkim postfix
+Mode			s
+SubDomains		no
+InternalHosts		127.0.0.1
+KeyTable		refile:/etc/opendkim/mailgw/KeyTable
+SigningTable		refile:/etc/opendkim/mailgw/SigningTable
+SignatureAlgorithm	rsa-sha256
