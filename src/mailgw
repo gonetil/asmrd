@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# mailgw — mail gateway menu (for the mailadmin user, through SSH ForceCommand)
+# mailgw — ASMR (asmrd) mail gateway menu (for the mailadmin user, through SSH ForceCommand)
 # Every action goes through: sudo /usr/local/sbin/mailgw-ctl <subcommand> <args>  (which validates the input)
 # Translations: the menu asks mailgw-ctl for the active catalog (LANGUAGE in /etc/mailgw/mailgw.conf).
 # This does not depend on the system locale (bash gettext ignores LANGUAGE when the locale is C).

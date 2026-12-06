@@ -1,19 +1,19 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# mailgw with Docker (optional: the gateway can also be installed directly on a server, see docs/instalacion.md).
+# asmrd (ASMR - Application Simple Mail Relay) with Docker (optional: the gateway can also be installed directly on a server, see docs/instalacion.md).
 #
 #   1. mkdir -p data/etc-mailgw && cp config/mailgw.conf.example data/etc-mailgw/mailgw.conf   (and edit it)
 #   2. First certificate:  docker compose --profile certbot run --rm --entrypoint certbot certbot certonly \
 #                            --standalone -d relay.example.org --non-interactive --agree-tos --register-unsafely-without-email
 #   3. docker compose --profile certbot up -d --build
-#   4. Administration:     docker compose exec mailgw mailgw          (menu)
-#                          docker compose exec mailgw mailgw-ctl ...  (commands)
+#   4. Administration:     docker compose exec asmrd mailgw          (menu)
+#                          docker compose exec asmrd mailgw-ctl ...  (commands)
 
 services:
-  mailgw:
+  asmrd:
     build:
       context: .
       dockerfile: docker/Dockerfile
-    image: mailgw:latest
+    image: asmrd:latest
     restart: unless-stopped
     ports:
       - "587:587"

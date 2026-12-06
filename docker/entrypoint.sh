@@ -4,14 +4,14 @@
 set -euo pipefail
 CONF=/etc/mailgw/mailgw.conf
 val() { sed -n "s/^$1=[\"']\{0,1\}\([^\"']*\)[\"']\{0,1\}[[:space:]]*\$/\1/p" "$CONF" | tail -1; }
-[ -r "$CONF" ] || { echo "mailgw: missing $CONF. Copy config/mailgw.conf.example to data/etc-mailgw/mailgw.conf and edit it." >&2; exit 1; }
+[ -r "$CONF" ] || { echo "asmrd: missing $CONF. Copy config/mailgw.conf.example to data/etc-mailgw/mailgw.conf and edit it." >&2; exit 1; }
 
 /opt/mailgw/tools/apply-config.sh
 
 # TLS: until the real certificate exists (certbot), use a temporary self-signed one so Postfix can start
 cert=$(postconf -h smtpd_tls_cert_file); key=$(postconf -h smtpd_tls_key_file)
 if [ ! -s "$cert" ] || [ ! -s "$key" ]; then
-  echo "mailgw: WARNING: no certificate at $cert; using a temporary self-signed one (applications will reject it)." >&2
+  echo "asmrd: WARNING: no certificate at $cert; using a temporary self-signed one (applications will reject it)." >&2
   install -d -m 700 /etc/mailgw/tls-temporal
   [ -s /etc/mailgw/tls-temporal/cert.pem ] || openssl req -x509 -newkey rsa:2048 -nodes -days 30 \
       -subj "/CN=$(val GW_HOST)" -keyout /etc/mailgw/tls-temporal/key.pem -out /etc/mailgw/tls-temporal/cert.pem 2>/dev/null

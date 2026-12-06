@@ -5,9 +5,9 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: mailgw\n"
+"Project-Id-Version: asmrd\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 13:10+0000\n"
+"POT-Creation-Date: 2026-12-06 13:18+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: mailgw\n"
 "Language-Team: Spanish\n"
@@ -124,7 +124,9 @@ msgstr "postfwd rechazó la configuración generada:"
 msgid ""
 "Invalid FIREWALL_ALLOW in {conf}: {value!r} (use PORT/IP, e.g. "
 "10050/192.0.2.5)"
-msgstr "FIREWALL_ALLOW inválido en {conf}: {value!r} (usar PUERTO/IP, ej. 10050/192.0.2.5)"
+msgstr ""
+"FIREWALL_ALLOW inválido en {conf}: {value!r} (usar PUERTO/IP, ej. "
+"10050/192.0.2.5)"
 
 #: src/mailgw-ctl:452
 msgid ""
@@ -997,9 +999,9 @@ msgstr "Sin {name}, {consequence}"
 
 #: contrib/zabbix/build-template.py:86
 msgid ""
-"Outgoing mail gateway mailgw (Postfix + postfwd + OpenDKIM). See contrib/"
-"zabbix/README.md in the mailgw repository."
-msgstr "Gateway de correo saliente mailgw (Postfix + postfwd + OpenDKIM). Ver contrib/zabbix/README.md en el repositorio de mailgw."
+"ASMR (Application Simple Mail Relay): outgoing mail gateway (Postfix + "
+"postfwd + OpenDKIM). See contrib/zabbix/README.md in the asmrd repository."
+msgstr "ASMR (Application Simple Mail Relay): gateway de correo saliente (Postfix + postfwd + OpenDKIM). Ver contrib/zabbix/README.md en el repositorio de asmrd."
 
 #: src/mailgw:17
 msgid "Mail gateway %s"
@@ -1275,6 +1277,13 @@ msgstr "Borrar una aplicación"
 #: src/mailgw:138
 msgid "Exit"
 msgstr "Salir"
+
+#~ msgid ""
+#~ "Outgoing mail gateway mailgw (Postfix + postfwd + OpenDKIM). See contrib/"
+#~ "zabbix/README.md in the mailgw repository."
+#~ msgstr ""
+#~ "Gateway de correo saliente mailgw (Postfix + postfwd + OpenDKIM). Ver "
+#~ "contrib/zabbix/README.md en el repositorio de mailgw."
 
 #~ msgid ""
 #~ "Outgoing mail gateway mailgw (Postfix + postfwd + OpenDKIM). See the "

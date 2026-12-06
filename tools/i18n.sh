@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Translation maintenance for mailgw (GNU gettext). Requires the "gettext" package.
+# Translation maintenance for ASMR / asmrd (GNU gettext). The gettext domain stays "mailgw". Requires the "gettext" package.
 #   tools/i18n.sh pot            extract the strings from the code into po/mailgw.pot
 #   tools/i18n.sh update         merge po/mailgw.pot into every po/LANG.po
 #   tools/i18n.sh new LANG       start a new language (po/LANG.po)
@@ -21,7 +21,7 @@ pot() {
   xgettext -L Shell --from-code=UTF-8 --keyword=t --flag=t:1:c-format --add-comments=TRANSLATORS \
     -o "$tmp/sh.pot" src/mailgw
   msgcat --use-first "$tmp/py.pot" "$tmp/sh.pot" | sed -e 's/charset=CHARSET/charset=UTF-8/' \
-    -e 's/^"Project-Id-Version: PACKAGE VERSION/"Project-Id-Version: mailgw/' > "$POT"
+    -e 's/^"Project-Id-Version: PACKAGE VERSION/"Project-Id-Version: asmrd/' > "$POT"
   rm -rf "$tmp"
   echo "$POT: $(grep -c '^msgid ' "$POT") strings"
 }

@@ -1,6 +1,6 @@
-# mailgw
+# ASMR — Application Simple Mail Relay
 
-Gateway de correo **saliente** para aplicaciones web (Nextcloud, Moodle, WordPress, CiviCRM, PeerTube, Zabbix…), basado en Postfix, con un asistente de administración pensado para personas sin experiencia en correo.
+**asmrd** es un gateway de correo **saliente** para aplicaciones web (Nextcloud, Moodle, WordPress, CiviCRM, PeerTube, Zabbix…), basado en Postfix, con un asistente de administración pensado para personas sin experiencia en correo.
 
 En lugar de que cada servidor de aplicación mande correo por su cuenta (sin DKIM, con SPF a medias, desde IPs sin reputación), todas envían por un único gateway que autentica, controla y firma.
 
@@ -37,6 +37,10 @@ aplicación ──587 STARTTLS + usuario/contraseña──▶ Postfix
 ```
 
 El estado (cuentas y dominios) vive en archivos JSON en `/etc/mailgw`. `mailgw-ctl` genera a partir de ellos la configuración de Dovecot, Postfix, postfwd, OpenDKIM y nftables, la valida y la aplica.
+
+## Nombres
+
+El proyecto se llama **ASMR** (Application Simple Mail Relay) y el repositorio y la imagen Docker, **asmrd**. Los comandos (`mailgw`, `mailgw-ctl`), las rutas (`/etc/mailgw`, `/var/log/mailgw`…) y las claves de monitoreo (`mailgw.*`) conservan el nombre original, para que las instalaciones existentes sigan funcionando.
 
 ## Estructura del repositorio
 
@@ -76,6 +80,6 @@ La interfaz, los mensajes y el resumen diario están disponibles en **inglés y 
 
 ## Licencia
 
-Copyright (C) 2026 los autores de mailgw.
+Copyright (C) 2026 los autores de ASMR.
 
 Este programa es software libre: podés redistribuirlo y modificarlo bajo los términos de la [Licencia Pública General de GNU](LICENSE), publicada por la Free Software Foundation, en su versión 3 o (a tu elección) cualquier versión posterior. Se distribuye con la esperanza de que sea útil, pero **sin ninguna garantía**. Ver el archivo `LICENSE`.

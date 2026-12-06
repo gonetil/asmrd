@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Image of the mailgw outgoing mail gateway: Postfix + Dovecot (SASL only) + OpenDKIM + postfwd + mailgw-ctl,
+# Image of asmrd (ASMR - Application Simple Mail Relay), the outgoing mail gateway: Postfix + Dovecot (SASL only) + OpenDKIM + postfwd + mailgw-ctl,
 # supervised by supervisord. Build from the repository root: docker compose build
 
 # --- translations (.po -> .mo) ---

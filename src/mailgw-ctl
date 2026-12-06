@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: GPL-3.0-or-later
-# mailgw-ctl — administration of the outgoing mail gateway.
+# mailgw-ctl — administration of ASMR (asmrd, Application Simple Mail Relay), the outgoing mail gateway.
 # Runs as root (directly, or through sudo from the `mailgw` menu). Validates ALL input.
 # State: /etc/mailgw/{apps,dominios}/*.json → generates Dovecot, Postfix, postfwd, OpenDKIM and nftables config.
 # Note: the JSON state keys (nombre, remitentes, estado...) are kept as-is for compatibility with existing installs.

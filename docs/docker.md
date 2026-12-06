@@ -6,7 +6,7 @@ Alternativa opcional a la [instalación en el servidor](instalacion.md). Las dos
 
 | Servicio | Imagen | Para qué |
 |---|---|---|
-| `mailgw` | se construye desde `docker/Dockerfile` (Ubuntu 26.04) | Postfix, Dovecot (solo SASL), OpenDKIM, postfwd, rsyslog y cron, supervisados por supervisord. Incluye `mailgw-ctl`, el menú y las traducciones |
+| `asmrd` | se construye desde `docker/Dockerfile` (Ubuntu 26.04) | Postfix, Dovecot (solo SASL), OpenDKIM, postfwd, rsyslog y cron, supervisados por supervisord. Incluye `mailgw-ctl`, el menú y las traducciones |
 | `certbot` | `certbot/certbot` (perfil `certbot`) | Obtiene y renueva el certificado por el puerto 80 |
 
 Los servicios de correo van **en un solo contenedor** a propósito:
@@ -26,7 +26,7 @@ Los servicios de correo van **en un solo contenedor** a propósito:
 ## Puesta en marcha
 
 ```
-git clone … mailgw && cd mailgw
+git clone … asmrd && cd asmrd
 mkdir -p data/etc-mailgw
 cp config/mailgw.conf.example data/etc-mailgw/mailgw.conf
 editor data/etc-mailgw/mailgw.conf          # LANGUAGE, GW_HOST, GW_IP, REPORT_FROM, DMARC_RUA
@@ -36,18 +36,18 @@ docker compose --profile certbot run --rm --entrypoint certbot certbot certonly 
     -d relay.example.org --non-interactive --agree-tos --register-unsafely-without-email
 
 docker compose --profile certbot up -d --build
-docker compose logs -f mailgw                # mail.log en vivo
+docker compose logs -f asmrd                # mail.log en vivo
 ```
 Mientras no exista el certificado, el contenedor arranca con uno **autofirmado temporal**, así Postfix funciona y se puede probar. Las aplicaciones lo van a rechazar: hay que obtener el real.
 
 ## Administración
 
 ```
-docker compose exec mailgw mailgw                     # menú
-docker compose exec mailgw mailgw-ctl app-list        # cualquier comando de mailgw-ctl
-docker compose exec mailgw mailgw-ctl domain-add example.org
+docker compose exec asmrd mailgw                      # menú
+docker compose exec asmrd mailgw-ctl app-list        # cualquier comando de mailgw-ctl
+docker compose exec asmrd mailgw-ctl domain-add example.org
 ```
-Todo lo de [administracion.md](administracion.md) vale igual, anteponiendo `docker compose exec mailgw`.
+Todo lo de [administracion.md](administracion.md) vale igual, anteponiendo `docker compose exec asmrd`.
 
 Para dar a otras personas acceso solo al menú, sin acceso a Docker, se puede usar un usuario SSH en el servidor:
 - con `ForceCommand` apuntando a un script que ejecute el menú;
@@ -63,7 +63,7 @@ Tené en cuenta que pertenecer al grupo `docker` equivale a ser root.
 | `data/dkim/` | `/etc/opendkim/mailgw` | Claves DKIM: **lo más importante para respaldar** |
 | `data/backups/` | `/var/backups/mailgw` | Backups del estado, uno antes de cada cambio |
 | `data/log/` | `/var/log` | `mail.log` y `mailgw/audit.log` |
-| `data/letsencrypt/` | `/etc/letsencrypt` | Certificado (lo escribe `certbot`; `mailgw` lo lee) |
+| `data/letsencrypt/` | `/etc/letsencrypt` | Certificado (lo escribe `certbot`; `asmrd` lo lee) |
 | volumen `spool` | `/var/spool/postfix` | Cola de correo |
 
 En cada arranque, el contenedor:

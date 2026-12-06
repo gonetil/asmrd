@@ -1,4 +1,4 @@
-# Parámetros de /etc/postfix/main.cf para mailgw.
+# Parámetros de /etc/postfix/main.cf para ASMR (asmrd).
 # Los aplica tools/apply-config.sh (servidor y Docker), reemplazando @GW_HOST@, @MYDOMAIN@, @TLS_CERT@ y @TLS_KEY@
 # con los valores de /etc/mailgw/mailgw.conf. A mano: postconf -e 'clave = valor' (uno por línea).
 myhostname = @GW_HOST@

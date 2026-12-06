@@ -5,9 +5,9 @@ zabbix_export:
       name: Templates/Applications
   templates:
     - uuid: b7c54447a51d4a47829ec03eddfc2d14
-      template: 'Template Mailgw Relay'
-      name: 'Template Mailgw Relay'
-      description: 'Gateway de correo saliente mailgw (Postfix + postfwd + OpenDKIM). Ver contrib/zabbix/README.md en el repositorio de mailgw.'
+      template: 'Template ASMR'
+      name: 'Template ASMR'
+      description: 'ASMR (Application Simple Mail Relay): gateway de correo saliente (Postfix + postfwd + OpenDKIM). Ver contrib/zabbix/README.md en el repositorio de asmrd.'
       groups:
         - name: Templates/Applications
       items:
@@ -18,17 +18,17 @@ zabbix_export:
           history: 30d
           triggers:
             - uuid: 4e85d722402c4c159a3f62704803eb66
-              expression: 'min(/Template Mailgw Relay/mailgw.queue,15m)>50'
+              expression: 'min(/Template ASMR/mailgw.queue,15m)>50'
               name: 'Gateway de correo: más de 50 mensajes en cola hace 15 min'
               priority: WARNING
               description: 'La cola no se vacía: destinos que rechazan o demoran. Revisar con mailgw-ctl status.'
             - uuid: 97e464cd60b840e0868fdb642e988c45
-              expression: 'min(/Template Mailgw Relay/mailgw.queue,15m)>300'
+              expression: 'min(/Template ASMR/mailgw.queue,15m)>300'
               name: 'Gateway de correo: más de 300 mensajes en cola'
               priority: HIGH
               description: 'Posible envío masivo o problema de entrega grave. Revisar mailgw-ctl status y suspender la cuenta si es spam.'
             - uuid: 6f40b94ca17b4b2d8cf0957b0bba95ac
-              expression: 'nodata(/Template Mailgw Relay/mailgw.queue,15m)=1'
+              expression: 'nodata(/Template ASMR/mailgw.queue,15m)=1'
               name: 'Gateway de correo: sin datos del agente hace 15 min'
               priority: AVERAGE
         - uuid: 200176d22e354c6fb163cc99485fbc18
@@ -64,7 +64,7 @@ zabbix_export:
             key: mailgw.stats
           triggers:
             - uuid: f727b862d7774df09cf4cf66dee6ec9c
-              expression: 'last(/Template Mailgw Relay/mailgw.deferred)>30'
+              expression: 'last(/Template ASMR/mailgw.deferred)>30'
               name: 'Gateway de correo: más de 30 demorados en la última hora'
               priority: WARNING
               description: 'Muchos envíos demorados: un destino rechaza temporalmente (¿lista negra? ¿límite del destino?).'
@@ -82,7 +82,7 @@ zabbix_export:
             key: mailgw.stats
           triggers:
             - uuid: ddc291adb9844ded87b29305c70f16de
-              expression: 'last(/Template Mailgw Relay/mailgw.bounced)>30'
+              expression: 'last(/Template ASMR/mailgw.bounced)>30'
               name: 'Gateway de correo: más de 30 rebotados en la última hora'
               priority: WARNING
               description: 'Muchos rebotes: direcciones inexistentes o rechazo por reputación. Revisar mailgw-ctl log.'
@@ -100,7 +100,7 @@ zabbix_export:
             key: mailgw.stats
           triggers:
             - uuid: b1b03da08161429aa9ff1a4403e7fb31
-              expression: 'last(/Template Mailgw Relay/mailgw.rejected)>20'
+              expression: 'last(/Template ASMR/mailgw.rejected)>20'
               name: 'Gateway de correo: más de 20 rechazados por el gateway en la última hora'
               priority: WARNING
               description: 'Una aplicación está mal configurada (remitente, IP) o una cuenta comprometida intenta enviar. Revisar mailgw-ctl status.'
@@ -118,7 +118,7 @@ zabbix_export:
             key: mailgw.stats
           triggers:
             - uuid: 2ad25a082709419e9b6ce81a16aaa249
-              expression: 'last(/Template Mailgw Relay/mailgw.authfail)>10'
+              expression: 'last(/Template ASMR/mailgw.authfail)>10'
               name: 'Gateway de correo: más de 10 fallas de autenticación en la última hora'
               priority: WARNING
               description: 'Contraseña vieja en alguna aplicación o intento de adivinar contraseñas.'
@@ -130,12 +130,12 @@ zabbix_export:
           units: d
           triggers:
             - uuid: fa272f06726746ffbc2ebff650099c80
-              expression: 'last(/Template Mailgw Relay/mailgw.cert.days)<15'
+              expression: 'last(/Template ASMR/mailgw.cert.days)<15'
               name: 'Gateway de correo: el certificado vence en menos de 15 días'
               priority: WARNING
               description: 'certbot no está renovando. Probar certbot renew --dry-run (necesita el puerto 80).'
             - uuid: 577cf513bf4547dd8c0540722ed702a8
-              expression: 'last(/Template Mailgw Relay/mailgw.cert.days)<5'
+              expression: 'last(/Template ASMR/mailgw.cert.days)<5'
               name: 'Gateway de correo: el certificado vence en menos de 5 días'
               priority: HIGH
         - uuid: ab7fbb2db0b34a02ae740849c515601f
@@ -159,12 +159,12 @@ zabbix_export:
             key: mailgw.rbl
           triggers:
             - uuid: c4ed75e811e94272be621fc8bd678272
-              expression: 'last(/Template Mailgw Relay/mailgw.rbl.listed)>0'
+              expression: 'last(/Template ASMR/mailgw.rbl.listed)>0'
               name: 'Gateway de correo: la IP del gateway está en una lista negra'
               priority: HIGH
               description: 'Ver qué lista en el último valor de «Correo: listas negras (JSON)» y pedir la baja. Revisar si alguna cuenta mandó spam.'
             - uuid: b55ab49d7e2a42a898e92925866f9380
-              expression: 'last(/Template Mailgw Relay/mailgw.rbl.listed)<0'
+              expression: 'last(/Template ASMR/mailgw.rbl.listed)<0'
               name: 'Gateway de correo: no se pudo verificar listas negras'
               priority: INFO
         - uuid: ee173ce3e7b1497eb3147b09a39a3000
@@ -174,7 +174,7 @@ zabbix_export:
           history: 7d
           triggers:
             - uuid: bda17054fd8749dcac53997ea18645ca
-              expression: 'max(/Template Mailgw Relay/net.tcp.listen[587],3m)=0'
+              expression: 'max(/Template ASMR/net.tcp.listen[587],3m)=0'
               name: 'Gateway de correo: no escucha submission 587'
               priority: HIGH
               description: 'Servicio caído: systemctl status postfix postfwd'
@@ -185,7 +185,7 @@ zabbix_export:
           history: 7d
           triggers:
             - uuid: 99c3e0c726a84f91817e0e7775b1553d
-              expression: 'max(/Template Mailgw Relay/net.tcp.listen[25],3m)=0'
+              expression: 'max(/Template ASMR/net.tcp.listen[25],3m)=0'
               name: 'Gateway de correo: no escucha Postfix local 25'
               priority: HIGH
               description: 'Servicio caído: systemctl status postfix postfwd'
@@ -196,7 +196,7 @@ zabbix_export:
           history: 7d
           triggers:
             - uuid: 90b54c85a74547ecb2de5cb813c3bfcc
-              expression: 'max(/Template Mailgw Relay/net.tcp.listen[10040],3m)=0'
+              expression: 'max(/Template ASMR/net.tcp.listen[10040],3m)=0'
               name: 'Gateway de correo: no escucha postfwd 10040'
               priority: HIGH
               description: 'Servicio caído: systemctl status postfix postfwd'
@@ -207,7 +207,7 @@ zabbix_export:
           history: 7d
           triggers:
             - uuid: 56c3083316944454b943d7f4822966a2
-              expression: 'max(/Template Mailgw Relay/proc.num[opendkim],3m)=0'
+              expression: 'max(/Template ASMR/proc.num[opendkim],3m)=0'
               name: 'Gateway de correo: opendkim no está corriendo'
               priority: HIGH
               description: 'Sin opendkim, los correos quedan en espera (no salen sin firmar). systemctl restart opendkim'
@@ -218,7 +218,7 @@ zabbix_export:
           history: 7d
           triggers:
             - uuid: 4e08ac60c630474b9186fbe29f8288e2
-              expression: 'max(/Template Mailgw Relay/proc.num[dovecot],3m)=0'
+              expression: 'max(/Template ASMR/proc.num[dovecot],3m)=0'
               name: 'Gateway de correo: dovecot no está corriendo'
               priority: HIGH
               description: 'Sin dovecot, ninguna aplicación puede autenticarse. systemctl restart dovecot'

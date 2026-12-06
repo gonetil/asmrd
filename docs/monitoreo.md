@@ -20,4 +20,4 @@ El cron está en `config/cron/mailgw-resumen`. El remitente se define en `REPORT
 
 ## Zabbix (opcional)
 
-mailgw no incluye un agente de monitoreo. Para quienes usan Zabbix hay un complemento opcional en [`contrib/zabbix/`](../contrib/zabbix/README.md), con una plantilla lista para importar y el script de métricas que usa.
+ASMR no incluye un agente de monitoreo. Para quienes usan Zabbix hay un complemento opcional en [`contrib/zabbix/`](../contrib/zabbix/README.md), con una plantilla lista para importar y el script de métricas que usa.

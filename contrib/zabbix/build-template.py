@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Generates the Zabbix 6.0 template (YAML) for the mailgw mail gateway.
-# Usage: build-template.py [--lang es] [--localedir build/locale] > template-mailgw-relay.yaml
+# Generates the Zabbix 6.0 template (YAML) for asmrd (ASMR - Application Simple Mail Relay).
+# Usage: build-template.py [--lang es] [--localedir build/locale] > template-asmrd.yaml
 #   (tools/i18n.sh compile builds the .mo files into build/locale at the repository root)
 # Deterministic UUIDs (uuid5 in v4 format) based on stable ids, not on the (translated) names:
 # re-importing updates the template instead of duplicating it, whatever the language.
@@ -13,7 +13,7 @@ ap.add_argument("--localedir", default=os.path.join(os.path.dirname(os.path.absp
 args = ap.parse_args()
 _ = gettext.translation("mailgw", args.localedir, languages=[args.lang], fallback=True).gettext
 
-T = "Template Mailgw Relay"
+T = "Template ASMR"
 NS = uuid.UUID("6f1c3c3e-5b0a-4c55-9a43-6d61696c6777")
 # Zabbix requires UUIDv4: version/variant bits are forced on a uuid5 (still deterministic)
 u = lambda s: uuid.UUID(bytes=uuid.uuid5(NS, s).bytes, version=4).hex
@@ -83,7 +83,7 @@ for proc in ["opendkim", "dovecot"]:
         (f"proc-{proc}", f"max({E(f'proc.num[{proc}]')},3m)=0", GW + ": " + _("{name} is not running").format(name=proc), "HIGH",
          _("Without {name}, {consequence}").format(name=proc, consequence=why) + f" systemctl restart {proc}")])
 
-DESCRIPTION = _("Outgoing mail gateway mailgw (Postfix + postfwd + OpenDKIM). See contrib/zabbix/README.md in the mailgw repository.")
+DESCRIPTION = _("ASMR (Application Simple Mail Relay): outgoing mail gateway (Postfix + postfwd + OpenDKIM). See contrib/zabbix/README.md in the asmrd repository.")
 out = ["zabbix_export:", "  version: '6.0'", "  groups:", f"    - uuid: {u('group')}", "      name: Templates/Applications",
        "  templates:", f"    - uuid: {u('template')}", f"      template: {q(T)}", f"      name: {q(T)}",
        f"      description: {q(DESCRIPTION)}",

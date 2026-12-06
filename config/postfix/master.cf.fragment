@@ -1,4 +1,4 @@
-# Servicios de /etc/postfix/master.cf para mailgw. Los aplica tools/apply-config.sh (servidor y Docker).
+# Servicios de /etc/postfix/master.cf para ASMR (asmrd). Los aplica tools/apply-config.sh (servidor y Docker).
 # Formato: una línea por servicio, seguida de sus opciones "-o clave=valor" (indentadas).
 # El servicio "smtp inet" original se desactiva: el 25 NO escucha en la IP pública.
 

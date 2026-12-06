@@ -1,12 +1,12 @@
 # Complemento opcional: monitoreo con Zabbix
 
-**No es parte de mailgw.** Es un agregado para quienes ya usan Zabbix y quieren sumar el gateway como un host monitoreado. mailgw funciona igual sin esto.
+**No es parte de ASMR.** Es un agregado para quienes ya usan Zabbix y quieren sumar el gateway como un host monitoreado. ASMR funciona igual sin esto.
 
 Incluye:
 
 | Archivo | Para qué |
 |---|---|
-| `template-mailgw-relay.yaml` / `template-mailgw-relay.es.yaml` | Plantilla para Zabbix 6.0 o posterior, en inglés y en castellano |
+| `template-asmrd.yaml` / `template-asmrd.es.yaml` | Plantilla para Zabbix 6.0 o posterior, en inglés y en castellano |
 | `mailgw-zabbix` | Script que calcula las métricas que usa la plantilla |
 | `userparameters-mailgw.conf` | Claves del agente que llaman al script |
 | `cron-mailgw-zabbix` | Consulta de listas negras cada 30 minutos (con caché) |
@@ -55,7 +55,7 @@ El agente de Zabbix lo ponés vos. Está pensado para la instalación en servido
 4. En Zabbix:
    - importar la plantilla en *Configuración → Plantillas → Importar*;
    - crear el host con la interfaz de agente apuntando al gateway;
-   - vincularle la plantilla «Template Mailgw Relay».
+   - vincularle la plantilla «Template ASMR».
 
 Para probar desde el servidor:
 ```
@@ -70,8 +70,8 @@ Con la caché de listas negras instalada, el resumen diario de `mailgw-ctl repor
 Desde la raíz del repositorio:
 ```
 tools/i18n.sh compile
-python3 contrib/zabbix/build-template.py > contrib/zabbix/template-mailgw-relay.yaml
-python3 contrib/zabbix/build-template.py --lang es > contrib/zabbix/template-mailgw-relay.es.yaml
+python3 contrib/zabbix/build-template.py > contrib/zabbix/template-asmrd.yaml
+python3 contrib/zabbix/build-template.py --lang es > contrib/zabbix/template-asmrd.es.yaml
 ```
 Los UUID son deterministas y no dependen del idioma. Si se reimporta una plantilla, aunque sea en otro idioma, actualiza la existente en lugar de duplicarla.
 
