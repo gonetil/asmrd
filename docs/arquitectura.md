@@ -8,7 +8,7 @@
 | **Dovecot** (solo `auth`) | Autentica las cuentas con un `passwd-file` propio (BLF-CRYPT). Sin IMAP/POP y sin PAM. |
 | **postfwd** | Servicio de políticas en 127.0.0.1:10040. Por cuenta, verifica la IP de origen y el límite por hora. Si una cuenta autenticada no tiene reglas, se rechaza. |
 | **OpenDKIM** | Firma con una clave por dominio (KeyTable y SigningTable generados). |
-| **nftables** | Firewall. Lo genera el asistente: 22, 80 (certbot), 587 solo para las IPs de las cuentas y, opcional, 10050 para Zabbix. |
+| **nftables** | Firewall (solo en la instalación en servidor). Lo genera el asistente: 22, 80 (certbot), 587 solo para las IPs de las cuentas y, opcional, 10050 para Zabbix. |
 | **fail2ban** | Bloquea IPs con fallas repetidas de SSH. |
 | **certbot** | Certificado del nombre público, en modo standalone por el puerto 80. |
 | **mailgw-ctl** | Backend del asistente. Es la única forma de modificar cuentas y dominios. |
@@ -17,7 +17,9 @@
 
 ## Recorrido de un correo
 
-1. **nftables:** si la IP de origen no pertenece a ninguna cuenta, la conexión al 587 no se establece.
+1. **Filtro por IP:**
+   - en el servidor, si la IP de origen no pertenece a ninguna cuenta, nftables no deja establecer la conexión al 587;
+   - además, en servidor y en Docker, Postfix responde `554` al conectar (`clients.cidr`, con `smtpd_delay_reject=no`), antes de ofrecer AUTH.
 2. **STARTTLS obligatorio.** Sin TLS, el servidor no ofrece AUTH.
 3. **Dovecot SASL:** si el usuario o la contraseña son incorrectos, responde `535`.
 4. **`reject_sender_login_mismatch`** con `smtpd_sender_login_maps`: si el remitente no pertenece a la cuenta, responde `553`.
@@ -40,9 +42,10 @@
 | `/etc/dovecot/mailgw/passwd` | usuario:hash |
 | `/etc/postfix/mailgw/sender_login` | remitente → cuentas |
 | `/etc/postfix/mailgw/sasl_access` | cuentas suspendidas |
+| `/etc/postfix/mailgw/clients.cidr` | IPs que pueden conectarse al 587 |
 | `/etc/postfix/postfwd.cf` | reglas por cuenta |
 | `/etc/opendkim/mailgw/{KeyTable,SigningTable}` | firma |
-| `/etc/nftables.conf` | firewall |
+| `/etc/nftables.conf` | firewall (solo con `FIREWALL=nftables`) |
 
 Cada archivo se escribe de forma atómica. Además, se valida antes de aplicar: `postfwd -C`, `opendkim -n` y `nft -c`.
 

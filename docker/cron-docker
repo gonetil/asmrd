@@ -1,0 +1,2 @@
+# Docker: Postfix reads the certificate when it reloads; certbot renews it in another container
+30 4 * * * root /usr/sbin/postfix reload >/dev/null 2>&1

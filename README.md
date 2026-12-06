@@ -15,7 +15,7 @@ En lugar de que cada servidor de aplicación mande correo por su cuenta (sin DKI
 - **Envío por el 587** con STARTTLS y usuario y contraseña obligatorios.
 - **DKIM** por dominio, con claves de 2048 bits. Si la firma no está disponible, el correo queda en espera: nunca sale sin firmar.
 - **Verificación de DNS:** SPF, DKIM y DMARC, consultando directo a los DNS autoritativos. Indica exactamente qué registro cargar.
-- **Firewall generado:** el 587 queda abierto solo para las IPs de las cuentas cargadas.
+- **El 587 solo acepta conexiones de las IPs de las cuentas cargadas.** Postfix las rechaza al conectar, antes de la autenticación. En el servidor, además, se genera un firewall nftables.
 - **Asistente:**
   - un menú (whiptail) para un usuario sin consola ni sudo general;
   - una línea de comandos para root.
@@ -48,12 +48,21 @@ El estado (cuentas y dominios) vive en archivos JSON en `/etc/mailgw`. `mailgw-c
 | `zabbix/` | Generador de la plantilla de Zabbix y las plantillas generadas (una por idioma) |
 | `po/` | Traducciones: plantilla `mailgw.pot` y un `.po` por idioma |
 | `tools/i18n.sh` | Mantenimiento de las traducciones (extraer, actualizar, compilar, instalar) |
+| `tools/apply-config.sh` | Aplica `config/` con los valores de `mailgw.conf` (servidor y Docker) |
+| `docker/`, `compose.yaml` | Imagen y servicios para la instalación con Docker |
 | `docs/` | Documentación |
+
+## Instalación
+
+Hay dos formas, que usan los mismos archivos de configuración (`config/` y `mailgw.conf`):
+- **en el servidor**, con los paquetes de Ubuntu: [docs/instalacion.md](docs/instalacion.md);
+- **con Docker** (`compose.yaml`): [docs/docker.md](docs/docker.md).
 
 ## Documentación
 
 - [Arquitectura](docs/arquitectura.md)
 - [Instalación y dependencias](docs/instalacion.md)
+- [Docker](docs/docker.md)
 - [Administración](docs/administracion.md)
 - [Problemas frecuentes](docs/problemas-frecuentes.md)
 - [Monitoreo](docs/monitoreo.md)
@@ -61,7 +70,7 @@ El estado (cuentas y dominios) vive en archivos JSON en `/etc/mailgw`. `mailgw-c
 
 ## Estado
 
-En uso en producción en Ubuntu 26.04 LTS (Postfix 3.10, Dovecot 2.4). La instalación es manual, siguiendo [docs/instalacion.md](docs/instalacion.md). Un script de instalación completa está pendiente.
+En uso en producción en Ubuntu 26.04 LTS (Postfix 3.10, Dovecot 2.4). La instalación en servidor es manual, guiada por [docs/instalacion.md](docs/instalacion.md). Falta un script de instalación completa.
 
 La interfaz, los mensajes y el resumen diario están disponibles en **inglés y castellano**. El idioma se elige en `/etc/mailgw/mailgw.conf` (`LANGUAGE`), con traducciones de GNU gettext en `po/`. Ver [desarrollo](docs/desarrollo.md#traducciones-gettext) para agregar un idioma.
 

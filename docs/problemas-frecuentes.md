@@ -7,6 +7,7 @@ Los textos de los rechazos dependen del idioma configurado. Acá figuran en cast
 | Error | Causa | Qué hacer |
 |---|---|---|
 | No conecta, o timeout en el 587 | La IP de la aplicación no pertenece a ninguna cuenta (firewall) | `app-show` y `app-edit --ips` |
+| `554 Client host rejected: Access denied` al conectar | La IP de la aplicación no pertenece a ninguna cuenta (`clients.cidr`; en Docker es el único filtro) | `app-show` y `app-edit --ips` |
 | `535 authentication failed` | Usuario o contraseña incorrectos. **El usuario es el nombre de la cuenta**, no una dirección | Corregirlo en la aplicación, o `app-passwd` |
 | `553 Sender address rejected: not owned by user X` | El remitente no está permitido para esa cuenta | Corregir el remitente en la aplicación, o `app-edit --senders`. Ojo: muchas aplicaciones usan un `noreply@` distinto del remitente principal |
 | `554 IP no autorizada para esta cuenta` | Credenciales correctas usadas desde otra IP | Si es legítimo, `app-edit --ips`. Si no, **`app-passwd` ya**: la contraseña se filtró |
@@ -26,3 +27,5 @@ Los textos de los rechazos dependen del idioma configurado. Acá figuran en cast
 - **Aplicaciones que no mandan Message-ID** (por ejemplo, Zabbix): Postfix lo agrega gracias a `local_header_rewrite_clients = ... permit_sasl_authenticated`. Sin Message-ID, los correos suelen ir a spam.
 - **Spamhaus** no responde a consultas que llegan desde resolvers públicos o de muchos proveedores de hosting. Para verificar la IP, usar https://check.spamhaus.org.
 - **LXC con Ubuntu 26.04:** sin `nesting=1`, systemd no levanta la red.
+- **Docker, postfwd:** tiene que correr como daemon. Con `--nodaemon` no existe su proceso de caché y el límite por hora (`rate()`) no funciona. `docker/postfwd-run` lo arranca como daemon y lo vigila.
+- **Docker, certificado:** mientras no exista el de Let's Encrypt, el contenedor usa uno autofirmado temporal y las aplicaciones lo rechazan. Ver [docker.md](docker.md#puesta-en-marcha).

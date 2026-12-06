@@ -19,3 +19,14 @@ DMARC_RUA=dmarc-reports@example.org
 
 # IP del servidor Zabbix que consulta al agente en el 10050 (opcional; vacío = puerto cerrado).
 ZABBIX_SERVER=
+
+# --- Opcionales (normalmente no hace falta tocarlos) ---
+# Certificado TLS (por defecto, el de Let's Encrypt de GW_HOST).
+#TLS_CERT=/etc/letsencrypt/live/relay.example.org/fullchain.pem
+#TLS_KEY=/etc/letsencrypt/live/relay.example.org/privkey.pem
+# Dominio de Postfix (por defecto, GW_HOST sin la primera parte).
+#MYDOMAIN=example.org
+# Firewall generado por mailgw-ctl: nftables (por defecto en servidor) o none (por defecto en Docker).
+#FIREWALL=nftables
+# Cómo se recargan los servicios: systemd o supervisor (Docker). Se detecta solo.
+#SERVICE_MANAGER=systemd

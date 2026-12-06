@@ -1,5 +1,7 @@
 # Instalación
 
+> ¿Preferís Docker? Ver [docker.md](docker.md). Las dos formas usan los mismos archivos de `config/`.
+
 Guía manual para Ubuntu 26.04 LTS (también aplica a 24.04, salvo la sintaxis de Dovecot 2.4). En los ejemplos se usa `relay.example.org` y `192.0.2.10`: reemplazalos por los tuyos.
 
 ## Requisitos
@@ -64,54 +66,26 @@ install -m 755 config/certbot/reload-postfix.sh /etc/letsencrypt/renewal-hooks/d
 certbot renew --dry-run
 ```
 
-### 4. Directorios
+### 4. Configuración de la instalación
 ```
-install -d -m 755 /etc/postfix/mailgw
-install -d -m 750 -o root -g dovecot /etc/dovecot/mailgw
-install -d -m 750 -o root -g opendkim /etc/opendkim/mailgw /etc/opendkim/mailgw/keys
-install -d -m 700 /etc/mailgw /etc/mailgw/apps /etc/mailgw/dominios /var/backups/mailgw
-install -d -m 750 /var/log/mailgw
-: > /etc/postfix/mailgw/sender_login; : > /etc/postfix/mailgw/sasl_access
-install -m 640 -o root -g dovecot /dev/null /etc/dovecot/mailgw/passwd
-install -m 640 -o root -g opendkim /dev/null /etc/opendkim/mailgw/KeyTable
-install -m 640 -o root -g opendkim /dev/null /etc/opendkim/mailgw/SigningTable
-```
-
-### 5. Configuración de la instalación
-```
+install -d -m 700 /etc/mailgw
 install -m 644 config/mailgw.conf.example /etc/mailgw/mailgw.conf
 editor /etc/mailgw/mailgw.conf        # LANGUAGE, GW_HOST, GW_IP, REPORT_FROM, DMARC_RUA, ZABBIX_SERVER
 ```
 
-### 6. Dovecot (solo SASL)
+### 5. Configuración de Postfix, Dovecot, OpenDKIM y postfwd
 ```
-cp -a /etc/dovecot/dovecot.conf /etc/dovecot/dovecot.conf.orig
-install -m 644 config/dovecot/dovecot.conf /etc/dovecot/dovecot.conf
-doveconf -n
+tools/apply-config.sh
 ```
+Es el mismo script que usa la imagen de Docker. Aplica los archivos de `config/` con los valores de `mailgw.conf`:
+- crea los directorios y las tablas vacías;
+- aplica `config/postfix/main.cf.fragment` (reemplazando `@GW_HOST@`, `@MYDOMAIN@`, `@TLS_CERT@` y `@TLS_KEY@`) y `config/postfix/master.cf.fragment`, y desactiva el `smtp inet` original;
+- instala `config/dovecot/dovecot.conf`, agrega `config/opendkim/opendkim.conf.fragment` a `/etc/opendkim.conf` y copia `config/postfwd/postfwd.default`;
+- valida con `postfix check`, `doveconf -n` y `opendkim -n`.
 
-### 7. OpenDKIM
-```
-cat config/opendkim/opendkim.conf.fragment >> /etc/opendkim.conf
-usermod -aG opendkim postfix
-opendkim -n
-```
+La primera vez guarda una copia de cada archivo original con la extensión `.mailgw-orig`. Se puede volver a correr cuando cambie algo en `config/`.
 
-### 8. postfwd
-```
-cp config/postfwd/postfwd.default /etc/default/postfwd
-```
-El archivo de reglas lo genera el asistente en el paso 11.
-
-### 9. Postfix
-- Aplicar cada línea de `config/postfix/main.cf.fragment` con `postconf -e 'clave = valor'`, con tus valores.
-- Editar `/etc/postfix/master.cf` según `config/postfix/master.cf.fragment`: comentar el `smtp inet` original y agregar el 25 en loopback y el `submission`.
-
-```
-postfix check
-```
-
-### 10. Programas, traducciones y acceso de administración
+### 6. Programas, traducciones y acceso de administración
 ```
 install -m 750 src/mailgw-ctl /usr/local/sbin/
 install -m 755 src/mailgw /usr/local/bin/
@@ -127,7 +101,7 @@ sshd -t && systemctl reload ssh
 ```
 Antes de recargar SSH, cargá tu clave pública en `/root/.ssh/authorized_keys`: el endurecimiento desactiva las contraseñas.
 
-### 11. Primera generación y arranque
+### 7. Primera generación y arranque
 ```
 sed -i 's/^STARTUP=.*/STARTUP=1/' /etc/default/postfwd
 systemctl enable --now postfwd nftables
@@ -135,13 +109,13 @@ mailgw-ctl regen          # genera passwd, tablas, postfwd.cf y nftables.conf, y
 systemctl restart dovecot opendkim postfix
 ```
 
-### 12. fail2ban
+### 8. fail2ban
 ```
 cp config/fail2ban/mailgw.local /etc/fail2ban/jail.d/   # agregar tus redes de administración en ignoreip
 fail2ban-client -t && systemctl enable --now fail2ban && systemctl restart fail2ban
 ```
 
-### 13. Resumen diario y monitoreo (opcionales)
+### 9. Resumen diario y monitoreo (opcionales)
 ```
 cp config/cron/mailgw-resumen /etc/cron.d/     # cambiar el destinatario
 ```

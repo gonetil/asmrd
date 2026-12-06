@@ -1,7 +1,8 @@
 # Parámetros de /etc/postfix/main.cf para mailgw.
-# Reemplazar relay.example.org y example.org. Aplicar con: postconf -e 'clave = valor' (uno por línea).
-myhostname = relay.example.org
-mydomain = example.org
+# Los aplica tools/apply-config.sh (servidor y Docker), reemplazando @GW_HOST@, @MYDOMAIN@, @TLS_CERT@ y @TLS_KEY@
+# con los valores de /etc/mailgw/mailgw.conf. A mano: postconf -e 'clave = valor' (uno por línea).
+myhostname = @GW_HOST@
+mydomain = @MYDOMAIN@
 myorigin = $myhostname
 mydestination = $myhostname, localhost
 inet_interfaces = all
@@ -13,8 +14,8 @@ message_size_limit = 26214400
 compatibility_level = 3.6
 
 # TLS (certificado de Let's Encrypt del nombre público)
-smtpd_tls_cert_file = /etc/letsencrypt/live/relay.example.org/fullchain.pem
-smtpd_tls_key_file = /etc/letsencrypt/live/relay.example.org/privkey.pem
+smtpd_tls_cert_file = @TLS_CERT@
+smtpd_tls_key_file = @TLS_KEY@
 smtpd_tls_security_level = may
 smtpd_tls_protocols = >=TLSv1.2
 smtpd_tls_mandatory_protocols = >=TLSv1.2
@@ -38,8 +39,10 @@ milter_default_action = tempfail
 # Agregar Message-ID/Date si la aplicación no los manda (p. ej. Zabbix)
 local_header_rewrite_clients = permit_inet_interfaces, permit_sasl_authenticated
 
-# Restricciones del puerto 587 (se usan desde master.cf)
-mailgw_client_restrictions = permit_sasl_authenticated, reject
+# Restricciones del puerto 587 (se usan desde master.cf).
+# Las conexiones solo se aceptan desde las IPs de las cuentas (clients.cidr, generado por mailgw-ctl).
+# Se evalúa al conectar, antes de AUTH (smtpd_delay_reject=no en master.cf): sirve con o sin firewall.
+mailgw_client_restrictions = check_client_access cidr:/etc/postfix/mailgw/clients.cidr, reject
 mailgw_sender_restrictions = reject_non_fqdn_sender, reject_sender_login_mismatch
 mailgw_relay_restrictions = permit_sasl_authenticated, reject
 mailgw_recipient_restrictions = reject_non_fqdn_recipient, check_sasl_access hash:/etc/postfix/mailgw/sasl_access, check_policy_service inet:127.0.0.1:10040, permit_sasl_authenticated, reject

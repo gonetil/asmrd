@@ -67,8 +67,10 @@ def stats():
 
 
 def cert():
-    # Connects to itself by its public name (traffic goes through lo) and validates the certificate as an application would
-    s = smtplib.SMTP(GW_HOST, 587, timeout=5, local_hostname="zabbix-check")
+    # Connects to its own port 587 over loopback (works on a server and inside Docker, without depending on
+    # public DNS or NAT hairpinning) and validates the certificate for GW_HOST, as an application would.
+    s = smtplib.SMTP("127.0.0.1", 587, timeout=5, local_hostname="zabbix-check")
+    s._host = GW_HOST          # name used for SNI and certificate validation in starttls()
     s.starttls(context=ssl.create_default_context())
     na = s.sock.getpeercert()["notAfter"]
     s.quit()
