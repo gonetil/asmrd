@@ -1,0 +1,11 @@
+# Nunca versionar estado real, claves ni contraseñas
+*.private
+*.pass
+*.key
+*.pem
+/etc/
+estado-*.tgz
+*.bak-*
+__pycache__/
+*.pyc
+.env
