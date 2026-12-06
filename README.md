@@ -62,6 +62,10 @@ Hay dos formas, que usan los mismos archivos de configuración (`config/` y `mai
 - **en el servidor**, con los paquetes de Ubuntu: [docs/instalacion.md](docs/instalacion.md);
 - **con Docker** (`compose.yaml`): [docs/docker.md](docs/docker.md).
 
+## Instalación con un asistente de IA
+
+Si le pedís a un asistente de IA (Claude Code, Codex, Gemini CLI…) que instale el gateway, va a encontrar instrucciones para él en [AGENTS.md](AGENTS.md): qué datos preguntarte, qué verificar, qué cuidar y cómo avisarte cuando esté listo. Por ejemplo: «Quiero correr este mail gateway en mi servidor. No uses Docker. Avisame cuando esté listo.»
+
 ## Documentación
 
 - [Arquitectura](docs/arquitectura.md)
