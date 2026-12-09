@@ -1,49 +1,117 @@
-# /etc/asmrd/asmrd.conf — datos propios de esta instalación de ASMR
-# Formato CLAVE=valor (se lee desde Python y desde bash). Sin comentarios al final de la línea.
+# /etc/asmrd/asmrd.conf — configuración de esta instalación de ASMR (asmrd)
+#
+# Formato: CLAVE=valor, una por línea. Se lee desde Python y desde bash.
+#   - No pongas comentarios al final de una línea con valor: se tomarían como parte del valor.
+#   - Una línea que empieza con "#CLAVE=" está desactivada: muestra el valor por defecto, que es el que se usa.
+#     Para cambiarlo, sacá el "#" y editá el valor.
+#
+# De dónde salen los valores por defecto (rutas en el repositorio → donde quedan instalados):
+#   [ctl]    src/asmrd-ctl            → /usr/local/sbin/asmrd-ctl
+#   [apply]  tools/apply-config.sh    → /opt/asmrd/tools/apply-config.sh (o la carpeta donde esté el repositorio)
+#   [docker] docker/entrypoint.sh     → solo en la imagen Docker
+#
+# Después de cambiar algo:
+#   - valores [ctl]: asmrd-ctl regen
+#   - valores [apply]: tools/apply-config.sh y después asmrd-ctl regen (en Docker: reiniciar el contenedor)
+#   - valores [docker]: reiniciar el contenedor
 
-# Idioma de la interfaz, los mensajes y el resumen diario: en (inglés) o es (castellano).
-# Las traducciones se instalan con: tools/i18n.sh install
+
+# ===== Datos básicos =====
+
+# LANGUAGE — idioma del menú, los mensajes, el resumen diario y los textos de rechazo que reciben las aplicaciones:
+# en (inglés) o es (castellano). Las traducciones se instalan con: tools/i18n.sh install
+# Por defecto: en [ctl]
 LANGUAGE=es
 
-# Nombre público del gateway: tiene que coincidir con el registro A, el PTR y el certificado.
+# GW_HOST — nombre público del gateway. Tiene que coincidir con el registro A, el PTR y el certificado.
+# OBLIGATORIO: sin este valor, asmrd-ctl y apply-config.sh no arrancan. [ctl] [apply]
 GW_HOST=relay.example.org
 
-# IPv4 pública desde la que sale el correo (la que va en el SPF de cada dominio).
+# GW_IP — IPv4 pública desde la que sale el correo: la que tiene que estar en el SPF de cada dominio.
+# OBLIGATORIO [ctl]
 GW_IP=192.0.2.10
 
-# Remitente del resumen diario (de un dominio cargado en el gateway).
-REPORT_FROM=relay@example.org
+# MYDOMAIN — dominio de Postfix (mydomain).
+# Por defecto: GW_HOST sin su primera parte (relay.example.org → example.org) [apply]
+#MYDOMAIN=example.org
 
-# Buzón para los reportes DMARC que el asistente sugiere al verificar un dominio (opcional).
-DMARC_RUA=dmarc-reports@example.org
 
-# Puertos extra que abre el firewall generado (solo servidor), como PUERTO/IP separados por coma (opcional).
-# Por ejemplo, para un agente de monitoreo: FIREWALL_ALLOW=10050/192.0.2.5
-FIREWALL_ALLOW=
+# ===== Certificado TLS (puerto 587) =====
 
-# --- Protección contra abuso (fase 1) ---
-# Adjuntos rechazados por extensión, separados por coma. "none" desactiva el filtro.
-# Por defecto: ejecutables, scripts, imágenes de disco y documentos de Office con macros.
-#BLOCKED_EXTENSIONS=exe,com,scr,pif,bat,cmd,cpl,msi,msp,vbs,vbe,js,jse,wsf,wsh,hta,ps1,jar,lnk,reg,iso,img,vhd,vhdx,docm,dotm,xlsm,xltm,xlam,pptm,potm,ppam
-# Máximo de destinatarios por mensaje (los demás reciben "452 too many recipients" y la aplicación reintenta).
-#RCPT_PER_MESSAGE=50
-# Vigilancia cada 5 minutos (cron asmrd-watchdog): off, notify (solo avisa) o suspend (avisa y suspende la cuenta)
-# cuando una cuenta supera, en la última hora, WATCHDOG_BOUNCES rebotes o WATCHDOG_REJECTS rechazos del gateway.
-WATCHDOG=notify
-#WATCHDOG_BOUNCES=50
-#WATCHDOG_REJECTS=30
-# Quién recibe los avisos de la vigilancia (separados por coma).
-ALERT_TO=admin@example.org
-# Solo Docker: destinatarios del resumen diario (en servidor se configuran en /etc/cron.d/asmrd-report).
-#REPORT_TO=admin@example.org
-
-# --- Opcionales (normalmente no hace falta tocarlos) ---
-# Certificado TLS (por defecto, el de Let's Encrypt de GW_HOST).
+# TLS_CERT / TLS_KEY — certificado y clave que presenta Postfix.
+# Por defecto: los de Let's Encrypt para GW_HOST, /etc/letsencrypt/live/GW_HOST/fullchain.pem y privkey.pem [apply]
+# En Docker, mientras no existan, el contenedor usa uno autofirmado temporal [docker].
 #TLS_CERT=/etc/letsencrypt/live/relay.example.org/fullchain.pem
 #TLS_KEY=/etc/letsencrypt/live/relay.example.org/privkey.pem
-# Dominio de Postfix (por defecto, GW_HOST sin la primera parte).
-#MYDOMAIN=example.org
-# Firewall generado por asmrd-ctl: nftables (por defecto en servidor) o none (por defecto en Docker).
+
+
+# ===== Resumen diario y DNS =====
+
+# REPORT_FROM — remitente del resumen diario y de los avisos de la vigilancia. Tiene que ser de un dominio cargado.
+# Por defecto: relay@GW_HOST [ctl]
+REPORT_FROM=relay@example.org
+
+# REPORT_TO — SOLO DOCKER: destinatarios del resumen diario, separados por coma. Si está vacío, no se manda.
+# En la instalación en servidor, los destinatarios se ponen en /etc/cron.d/asmrd-report.
+# Por defecto: vacío [docker]
+#REPORT_TO=admin@example.org
+
+# DMARC_RUA — buzón para los reportes DMARC que el asistente sugiere cuando un dominio no tiene DMARC.
+# Por defecto: vacío (sugiere "v=DMARC1; p=none" sin reportes) [ctl]
+DMARC_RUA=dmarc-reports@example.org
+
+
+# ===== Firewall =====
+
+# FIREWALL — firewall que genera asmrd-ctl: nftables o none (sin firewall propio; Postfix igual rechaza
+# al conectar las IPs que no son de una cuenta).
+# Por defecto: nftables si el sistema usa systemd (servidor); none si no (Docker) [ctl]
 #FIREWALL=nftables
-# Cómo se recargan los servicios: systemd o supervisor (Docker). Se detecta solo.
+
+# FIREWALL_ALLOW — puertos extra que abre el firewall generado, como PUERTO/IP o PUERTO/RED, separados por coma.
+# Ejemplos: un agente de monitoreo, 10050/192.0.2.5; un servicio abierto a todos, 443/0.0.0.0/0
+# Por defecto: vacío (solo 22, 80 y 587) [ctl]
+#FIREWALL_ALLOW=
+
+
+# ===== Protección contra abuso =====
+
+# BLOCKED_EXTENSIONS — extensiones de adjuntos que se rechazan, separadas por coma. "none" desactiva el filtro.
+# OJO: si la definís, reemplaza la lista por defecto entera. Para agregar una extensión, copiá la lista y sumala.
+# Ver lo que se aplica: cat /etc/postfix/asmrd/mime_header_checks
+# Por defecto: la lista de abajo (DEFAULT_BLOCKED) [ctl]
+#BLOCKED_EXTENSIONS=exe,com,scr,pif,bat,cmd,cpl,msi,msp,vbs,vbe,js,jse,wsf,wsh,hta,ps1,jar,lnk,reg,iso,img,vhd,vhdx,docm,dotm,xlsm,xltm,xlam,pptm,potm,ppam
+
+# RCPT_PER_MESSAGE — máximo de destinatarios por mensaje. Los demás reciben "452 too many recipients" y la
+# aplicación los reenvía en otro mensaje. (El límite por hora de cada cuenta se define al darla de alta.)
+# Por defecto: 50 [apply]
+#RCPT_PER_MESSAGE=50
+
+# WATCHDOG — vigilancia que corre cada 5 minutos (cron asmrd-watchdog). Si una cuenta supera en la última hora
+# WATCHDOG_BOUNCES rebotes o WATCHDOG_REJECTS rechazos del gateway:
+#   off: no hace nada; notify: avisa a ALERT_TO (máximo una vez cada 6 h por cuenta); suspend: avisa y suspende.
+# Por defecto: notify [ctl]
+WATCHDOG=notify
+
+# WATCHDOG_BOUNCES — rebotes por cuenta en la última hora que disparan la vigilancia.
+# Por defecto: 50 [ctl]
+#WATCHDOG_BOUNCES=50
+
+# WATCHDOG_REJECTS — rechazos del gateway por cuenta en la última hora (IP, remitente, límite, adjuntos).
+# Por defecto: 30 [ctl]
+#WATCHDOG_REJECTS=30
+
+# ALERT_TO — destinatarios de los avisos de la vigilancia, separados por coma.
+# Por defecto: vacío (los avisos solo quedan en el historial: asmrd-ctl audit) [ctl]
+ALERT_TO=admin@example.org
+
+
+# ===== Avanzado (normalmente no hace falta tocarlo) =====
+
+# SERVICE_MANAGER — cómo se recargan los servicios: systemd (servidor) o supervisor (imagen Docker).
+# Por defecto: se detecta solo (systemd si existe /run/systemd/system) [ctl]
 #SERVICE_MANAGER=systemd
+
+# LOCALEDIR — carpeta de las traducciones compiladas (.mo).
+# Por defecto: /usr/local/share/locale [ctl]
+#LOCALEDIR=/usr/local/share/locale
