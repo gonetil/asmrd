@@ -10,7 +10,7 @@ En lugar de que cada servidor de aplicación mande correo por su cuenta (sin DKI
 - **Una cuenta por aplicación**, con:
   - las IPs desde las que puede enviar (desde otra IP se rechaza, aunque la contraseña sea correcta);
   - los remitentes permitidos (direcciones exactas o `@dominio`);
-  - un límite de envíos por hora;
+  - un límite de envíos por hora (cada destinatario cuenta como un envío);
   - estado activa o suspendida.
 - **Envío por el 587** con STARTTLS y usuario y contraseña obligatorios.
 - **DKIM** por dominio, con claves de 2048 bits. Si la firma no está disponible, el correo queda en espera: nunca sale sin firmar.
@@ -21,6 +21,10 @@ En lugar de que cada servidor de aplicación mande correo por su cuenta (sin DKI
   - una línea de comandos para root.
 - **Seguridad de los cambios:** cada cambio valida la configuración, hace un backup del estado y, si algo falla, vuelve atrás solo. Queda registrado quién hizo qué.
 - **Configuración lista para copiar** para cada tipo de aplicación.
+- **Protección contra abuso:**
+  - rechazo de adjuntos peligrosos (ejecutables, scripts, documentos con macros…);
+  - tope de destinatarios por mensaje;
+  - una vigilancia que, si una cuenta acumula rebotes o rechazos en una hora, avisa o la suspende sola.
 - **Resumen diario** por correo: estado, envíos por cuenta, rebotes, rechazos, motivos y vencimiento del certificado.
 - **Complemento opcional para Zabbix** ([`contrib/zabbix/`](contrib/zabbix/README.md)): una plantilla lista para importar, con su script de métricas.
 

@@ -15,7 +15,9 @@ GW_HOST=$(val GW_HOST); [ -n "$GW_HOST" ] || die "GW_HOST is not set in $CONF"
 MYDOMAIN=$(val MYDOMAIN); MYDOMAIN=${MYDOMAIN:-${GW_HOST#*.}}
 TLS_CERT=$(val TLS_CERT); TLS_CERT=${TLS_CERT:-/etc/letsencrypt/live/$GW_HOST/fullchain.pem}
 TLS_KEY=$(val TLS_KEY); TLS_KEY=${TLS_KEY:-/etc/letsencrypt/live/$GW_HOST/privkey.pem}
-subst() { sed -e "s|@GW_HOST@|$GW_HOST|g" -e "s|@MYDOMAIN@|$MYDOMAIN|g" -e "s|@TLS_CERT@|$TLS_CERT|g" -e "s|@TLS_KEY@|$TLS_KEY|g" "$1"; }
+RCPT_PER_MESSAGE=$(val RCPT_PER_MESSAGE); RCPT_PER_MESSAGE=${RCPT_PER_MESSAGE:-50}
+case "$RCPT_PER_MESSAGE" in ''|*[!0-9]*) die "RCPT_PER_MESSAGE must be a number";; esac
+subst() { sed -e "s|@GW_HOST@|$GW_HOST|g" -e "s|@MYDOMAIN@|$MYDOMAIN|g" -e "s|@TLS_CERT@|$TLS_CERT|g" -e "s|@TLS_KEY@|$TLS_KEY|g" -e "s|@RCPT_PER_MESSAGE@|$RCPT_PER_MESSAGE|g" "$1"; }
 keep_orig() { [ -e "$1" ] && [ ! -e "$1.mailgw-orig" ] && cp -a "$1" "$1.mailgw-orig" || true; }
 
 # 1. Directories and empty tables (mailgw-ctl fills them)
@@ -26,6 +28,7 @@ install -d -m 700 /etc/mailgw/apps /etc/mailgw/dominios /var/backups/mailgw
 install -d -m 750 /var/log/mailgw
 for f in sender_login sasl_access; do [ -e /etc/postfix/mailgw/$f ] || : > /etc/postfix/mailgw/$f; done
 [ -e /etc/postfix/mailgw/clients.cidr ] || echo "127.0.0.1 OK" > /etc/postfix/mailgw/clients.cidr
+[ -e /etc/postfix/mailgw/mime_header_checks ] || : > /etc/postfix/mailgw/mime_header_checks
 [ -e /etc/dovecot/mailgw/passwd ] || install -m 640 -o root -g dovecot /dev/null /etc/dovecot/mailgw/passwd
 for f in KeyTable SigningTable; do [ -e /etc/opendkim/mailgw/$f ] || install -m 640 -o root -g opendkim /dev/null /etc/opendkim/mailgw/$f; done
 [ -e /etc/postfix/postfwd.cf ] || echo 'id=SINREGLAS ; sasl_username=^.+$ ; action=REJECT Account without configuration in the gateway' > /etc/postfix/postfwd.cf

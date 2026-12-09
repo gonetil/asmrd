@@ -12,6 +12,7 @@ submission inet n       -       n       -       -       smtpd
   -o smtpd_sasl_auth_enable=yes
   -o smtpd_tls_auth_only=yes
   -o smtpd_delay_reject=no
+  -o smtpd_recipient_limit=$mailgw_recipient_limit
   -o smtpd_client_restrictions=$mailgw_client_restrictions
   -o smtpd_sender_restrictions=$mailgw_sender_restrictions
   -o smtpd_relay_restrictions=$mailgw_relay_restrictions

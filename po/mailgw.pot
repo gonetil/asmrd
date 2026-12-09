@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: asmrd\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 13:18+0000\n"
+"POT-Creation-Date: 2026-12-09 16:45+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,150 +17,159 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/mailgw-ctl:69
+#: src/mailgw-ctl:80
 msgid "active"
 msgstr ""
 
-#: src/mailgw-ctl:69
+#: src/mailgw-ctl:80
 msgid "suspended"
 msgstr ""
 
-#: src/mailgw-ctl:111
+#: src/mailgw-ctl:122
 #, python-brace-format
 msgid "failed: {cmd}"
 msgstr ""
 
-#: src/mailgw-ctl:195
+#: src/mailgw-ctl:206
 msgid ""
 "Invalid name: 3 to 31 characters, lowercase letters, digits and hyphens, "
 "starting with a letter (e.g. nextcloud-example)."
 msgstr ""
 
-#: src/mailgw-ctl:202
+#: src/mailgw-ctl:213
 msgid "Invalid domain: {domain!r}"
 msgstr ""
 
-#: src/mailgw-ctl:214
+#: src/mailgw-ctl:225
 msgid "Invalid IP or network: {value!r}"
 msgstr ""
 
-#: src/mailgw-ctl:216
+#: src/mailgw-ctl:227
 #, python-brace-format
 msgid "Only IPv4 for now: {value}"
 msgstr ""
 
-#: src/mailgw-ctl:218
+#: src/mailgw-ctl:229
 #, python-brace-format
 msgid "Network too large ({value}): /24 at most."
 msgstr ""
 
-#: src/mailgw-ctl:220
+#: src/mailgw-ctl:231
 #, python-brace-format
 msgid "{value} is not allowed."
 msgstr ""
 
-#: src/mailgw-ctl:223
+#: src/mailgw-ctl:234
 msgid "At least one IP is required."
 msgstr ""
 
-#: src/mailgw-ctl:237
+#: src/mailgw-ctl:248
 msgid "Invalid sender: {value!r} (use address@domain or @domain)"
 msgstr ""
 
-#: src/mailgw-ctl:240
+#: src/mailgw-ctl:251
 msgid "Invalid sender: {value!r}"
 msgstr ""
 
-#: src/mailgw-ctl:244
+#: src/mailgw-ctl:255
 #, python-brace-format
 msgid "The domain {domain} is not loaded in the gateway. First: Add a domain."
 msgstr ""
 
-#: src/mailgw-ctl:247
+#: src/mailgw-ctl:258
 msgid "At least one sender is required."
 msgstr ""
 
-#: src/mailgw-ctl:255
-msgid "The limit must be a number (messages per hour)."
+#: src/mailgw-ctl:266
+msgid "The limit must be a number (recipients per hour)."
 msgstr ""
 
-#: src/mailgw-ctl:257
-msgid "The limit must be between 1 and 20000 messages per hour."
+#: src/mailgw-ctl:268
+msgid "The limit must be between 1 and 20000 recipients per hour."
 msgstr ""
 
-#: src/mailgw-ctl:265
+#: src/mailgw-ctl:276
 #, python-brace-format
 msgid "Invalid type. Options: {options}"
 msgstr ""
 
 #. TRANSLATORS: SMTP reply text sent to applications: ASCII only (no accents).
-#: src/mailgw-ctl:286
+#: src/mailgw-ctl:297
 msgid "Account suspended in the mail gateway"
 msgstr ""
 
 #. TRANSLATORS: SMTP reply text sent to applications: ASCII only (no accents).
-#: src/mailgw-ctl:294
+#: src/mailgw-ctl:305
 msgid "Hourly sending limit exceeded for this account"
 msgstr ""
 
 #. TRANSLATORS: SMTP reply text sent to applications: ASCII only (no accents).
-#: src/mailgw-ctl:296
+#: src/mailgw-ctl:307
 msgid "IP not authorized for this account"
 msgstr ""
 
 #. TRANSLATORS: SMTP reply text sent to applications: ASCII only (no accents).
-#: src/mailgw-ctl:298
+#: src/mailgw-ctl:309
 msgid "Account without configuration in the gateway"
 msgstr ""
 
-#: src/mailgw-ctl:312
+#: src/mailgw-ctl:323
 msgid "postfwd rejected the generated configuration:"
 msgstr ""
 
-#: src/mailgw-ctl:339
+#: src/mailgw-ctl:353
 msgid ""
 "Invalid FIREWALL_ALLOW in {conf}: {value!r} (use PORT/IP, e.g. "
 "10050/192.0.2.5)"
 msgstr ""
 
-#: src/mailgw-ctl:452
+#: src/mailgw-ctl:376
+msgid "Invalid extension in BLOCKED_EXTENSIONS: {value!r}"
+msgstr ""
+
+#. TRANSLATORS: SMTP reply text sent to applications: ASCII only (no accents). $2 is the file name.
+#: src/mailgw-ctl:378
+msgid "Attachment type not allowed in the mail gateway: $2"
+msgstr ""
+
+#: src/mailgw-ctl:481
 msgid ""
 "(It is published; some servers still have the old answer cached and may take "
 "up to an hour to see it. No need to load it again.)"
 msgstr ""
 
-#: src/mailgw-ctl:453
+#: src/mailgw-ctl:482
 msgid "Key correctly published."
 msgstr ""
 
-#: src/mailgw-ctl:455
+#: src/mailgw-ctl:484
 msgid "replace the existing record with this one"
 msgstr ""
 
-#: src/mailgw-ctl:456
+#: src/mailgw-ctl:485
 #, python-brace-format
 msgid ""
 "The record {name} exists but the key does not match (was it cut when "
 "copying?). It must be replaced with the full value."
 msgstr ""
 
-#: src/mailgw-ctl:458 src/mailgw-ctl:472 src/mailgw-ctl:485
+#: src/mailgw-ctl:487 src/mailgw-ctl:501 src/mailgw-ctl:514
 msgid "create"
 msgstr ""
 
-#: src/mailgw-ctl:459
+#: src/mailgw-ctl:488
 #, python-brace-format
 msgid ""
 "The record {name} is not published. If it was loaded a while ago, wait a few "
 "minutes and check again before asking for it to be loaded again."
 msgstr ""
 
-#: src/mailgw-ctl:466
+#: src/mailgw-ctl:495
 #, python-brace-format
 msgid "The SPF of {domain} authorizes the gateway ({ip})."
 msgstr ""
 
-#: src/mailgw-ctl:470
+#: src/mailgw-ctl:499
 #, python-brace-format
 msgid ""
 "{domain} has {n} SPF records and there must be only one. They have to be "
@@ -168,28 +177,28 @@ msgid ""
 "this."
 msgstr ""
 
-#: src/mailgw-ctl:473
+#: src/mailgw-ctl:502
 #, python-brace-format
 msgid "{domain} has no SPF. The record below has to be created."
 msgstr ""
 
-#: src/mailgw-ctl:476
+#: src/mailgw-ctl:505
 msgid "REPLACE the current SPF (do not create another one)"
 msgstr ""
 
-#: src/mailgw-ctl:477
+#: src/mailgw-ctl:506
 #, python-brace-format
 msgid ""
 "The SPF of {domain} does not authorize the gateway (result: {result}). "
 "Current: {current}"
 msgstr ""
 
-#: src/mailgw-ctl:485
+#: src/mailgw-ctl:514
 #, python-brace-format
 msgid "{domain} has no DMARC (recommended, not mandatory)."
 msgstr ""
 
-#: src/mailgw-ctl:495
+#: src/mailgw-ctl:524
 #, python-brace-format
 msgid ""
 "Server: {host}\n"
@@ -202,15 +211,15 @@ msgid ""
 "Only works from: {ips}\n"
 msgstr ""
 
-#: src/mailgw-ctl:502
+#: src/mailgw-ctl:531
 msgid "Nextcloud (on the application server; adjust the path to occ):"
 msgstr ""
 
-#: src/mailgw-ctl:508
+#: src/mailgw-ctl:537
 msgid "Test: Administration settings > Basic settings > Send email."
 msgstr ""
 
-#: src/mailgw-ctl:510
+#: src/mailgw-ctl:539
 #, python-brace-format
 msgid ""
 "Moodle: Site administration > Server > Email > Outgoing mail configuration:\n"
@@ -224,7 +233,7 @@ msgid ""
 "configuration."
 msgstr ""
 
-#: src/mailgw-ctl:515
+#: src/mailgw-ctl:544
 #, python-brace-format
 msgid ""
 "WordPress: «WP Mail SMTP» plugin > Other SMTP:\n"
@@ -234,7 +243,7 @@ msgid ""
 "Test: WP Mail SMTP > Tools > Email Test."
 msgstr ""
 
-#: src/mailgw-ctl:520
+#: src/mailgw-ctl:549
 #, python-brace-format
 msgid ""
 "CiviCRM: Administer > System Settings > Outbound Email: SMTP,\n"
@@ -244,15 +253,15 @@ msgid ""
 "Drupal: mail module (Symfony Mailer or SMTP) with the same data, STARTTLS."
 msgstr ""
 
-#: src/mailgw-ctl:525
+#: src/mailgw-ctl:554
 msgid "PeerTube: config/production.yaml, smtp section:"
 msgstr ""
 
-#: src/mailgw-ctl:528
+#: src/mailgw-ctl:557
 msgid "Restart PeerTube."
 msgstr ""
 
-#: src/mailgw-ctl:530
+#: src/mailgw-ctl:559
 #, python-brace-format
 msgid ""
 "Zabbix: Alerts > Media types > Email:\n"
@@ -262,484 +271,532 @@ msgid ""
 "({user} / the one above)."
 msgstr ""
 
-#: src/mailgw-ctl:534
+#: src/mailgw-ctl:563
 msgid ""
 "Load the data above into the application (SMTP with STARTTLS on port 587)."
 msgstr ""
 
-#: src/mailgw-ctl:543
+#: src/mailgw-ctl:572
 #, python-brace-format
 msgid "The domain {domain} is already loaded."
 msgstr ""
 
-#: src/mailgw-ctl:560
+#: src/mailgw-ctl:589
 #, python-brace-format
 msgid "Domain {domain} added."
 msgstr ""
 
-#: src/mailgw-ctl:568 src/mailgw-ctl:599 src/mailgw-ctl:624
+#: src/mailgw-ctl:597 src/mailgw-ctl:628 src/mailgw-ctl:653
 #, python-brace-format
 msgid "The domain {domain} is not loaded."
 msgstr ""
 
-#: src/mailgw-ctl:573
+#: src/mailgw-ctl:602
 msgid "already published"
 msgstr ""
 
-#: src/mailgw-ctl:576
+#: src/mailgw-ctl:605
 #, python-brace-format
 msgid "No DNS record is missing for {domain}: DKIM, SPF and DMARC are fine."
 msgstr ""
 
-#: src/mailgw-ctl:579
+#: src/mailgw-ctl:608
 #, python-brace-format
 msgid ""
 "DNS records of {domain} (including the ones already correctly published):"
 msgstr ""
 
-#: src/mailgw-ctl:581
+#: src/mailgw-ctl:610
 #, python-brace-format
 msgid ""
 "DNS records of {domain} that have to be loaded. Send them to whoever manages "
 "the DNS of {domain}:"
 msgstr ""
 
-#: src/mailgw-ctl:583
+#: src/mailgw-ctl:612
 msgid "(recommended)"
 msgstr ""
 
-#: src/mailgw-ctl:587
+#: src/mailgw-ctl:616
 msgid "Action:"
 msgstr ""
 
-#: src/mailgw-ctl:587
+#: src/mailgw-ctl:616
 msgid "Type:"
 msgstr ""
 
-#: src/mailgw-ctl:588
+#: src/mailgw-ctl:617
 msgid "Name:"
 msgstr ""
 
-#: src/mailgw-ctl:588
+#: src/mailgw-ctl:617
 msgid "Value:"
 msgstr ""
 
-#: src/mailgw-ctl:591
+#: src/mailgw-ctl:620
 msgid ""
 "Note: the DKIM key is long. If the DNS panel asks to split it, split it into "
 "chunks of up to 255 characters, each in quotes, within the same record."
 msgstr ""
 
-#: src/mailgw-ctl:593
+#: src/mailgw-ctl:622
 msgid "Once they are loaded, use «Check the DNS of a domain»."
 msgstr ""
 
-#: src/mailgw-ctl:604
+#: src/mailgw-ctl:633
 msgid "All set to send with this domain."
 msgstr ""
 
-#: src/mailgw-ctl:606
+#: src/mailgw-ctl:635
 msgid ""
 "Something is missing: mail may land in spam or be rejected until it is "
 "fixed.\n"
 "Use «Show the missing DNS records» to see exactly what to load."
 msgstr ""
 
-#: src/mailgw-ctl:613
+#: src/mailgw-ctl:642
 msgid "No domains loaded."
 msgstr ""
 
-#: src/mailgw-ctl:617
+#: src/mailgw-ctl:646
 msgid "accounts:"
 msgstr ""
 
-#: src/mailgw-ctl:627
+#: src/mailgw-ctl:656
 #, python-brace-format
 msgid "It cannot be deleted: it is used by the accounts {accounts}."
 msgstr ""
 
-#: src/mailgw-ctl:636
+#: src/mailgw-ctl:665
 #, python-brace-format
 msgid ""
 "Domain {domain} removed. The record {selector}._domainkey.{domain} can be "
 "deleted from the DNS."
 msgstr ""
 
-#: src/mailgw-ctl:651
+#: src/mailgw-ctl:680
 #, python-brace-format
 msgid "The account {name} already exists."
 msgstr ""
 
-#: src/mailgw-ctl:660
+#: src/mailgw-ctl:689
 #, python-brace-format
 msgid ""
 "Account {name} created. Copy this data now: the password will not be shown "
 "again."
 msgstr ""
 
-#: src/mailgw-ctl:668
+#: src/mailgw-ctl:697
 #, python-brace-format
 msgid "The account {name} does not exist."
 msgstr ""
 
-#: src/mailgw-ctl:680
+#: src/mailgw-ctl:709
 msgid "No accounts loaded."
 msgstr ""
 
-#: src/mailgw-ctl:683
+#: src/mailgw-ctl:712
 msgid "senders:"
 msgstr ""
 
-#: src/mailgw-ctl:692
+#: src/mailgw-ctl:721
 msgid "name"
 msgstr ""
 
-#: src/mailgw-ctl:692
+#: src/mailgw-ctl:721
 msgid "type"
 msgstr ""
 
-#: src/mailgw-ctl:692
+#: src/mailgw-ctl:721
 msgid "state"
 msgstr ""
 
-#: src/mailgw-ctl:692
+#: src/mailgw-ctl:721
 msgid "ips"
 msgstr ""
 
-#: src/mailgw-ctl:692
+#: src/mailgw-ctl:721
 msgid "senders"
 msgstr ""
 
-#: src/mailgw-ctl:693
+#: src/mailgw-ctl:722
 msgid "limit"
 msgstr ""
 
-#: src/mailgw-ctl:693
+#: src/mailgw-ctl:722
 msgid "description"
 msgstr ""
 
-#: src/mailgw-ctl:693
+#: src/mailgw-ctl:722
 msgid "created"
 msgstr ""
 
-#: src/mailgw-ctl:693
+#: src/mailgw-ctl:722
 msgid "created by"
 msgstr ""
 
-#: src/mailgw-ctl:694
+#: src/mailgw-ctl:723
 msgid "modified"
 msgstr ""
 
-#: src/mailgw-ctl:694
+#: src/mailgw-ctl:723
 msgid "modified by"
 msgstr ""
 
-#: src/mailgw-ctl:719
+#: src/mailgw-ctl:748
 #, python-brace-format
 msgid "The account {name} was already {state}."
 msgstr ""
 
-#: src/mailgw-ctl:726
+#: src/mailgw-ctl:757
 #, python-brace-format
 msgid "Account {name}: {state}."
 msgstr ""
 
-#: src/mailgw-ctl:737
+#: src/mailgw-ctl:768
 #, python-brace-format
 msgid "New password for {name} (it will not be shown again):"
 msgstr ""
 
-#: src/mailgw-ctl:738
+#: src/mailgw-ctl:769
 msgid ""
 "The previous one stopped working: this one has to be loaded into the "
 "application."
 msgstr ""
 
-#: src/mailgw-ctl:753
+#: src/mailgw-ctl:784
 msgid "No change was specified."
 msgstr ""
 
-#: src/mailgw-ctl:758
+#: src/mailgw-ctl:789
 #, python-brace-format
 msgid "Account {name} modified: {changes}"
 msgstr ""
 
-#: src/mailgw-ctl:766
+#: src/mailgw-ctl:797
 #, python-brace-format
 msgid "Account {name} deleted."
 msgstr ""
 
-#: src/mailgw-ctl:832
+#: src/mailgw-ctl:871
 msgid "Invalid day: use YYYY-MM-DD."
 msgstr ""
 
-#: src/mailgw-ctl:847
+#: src/mailgw-ctl:886
 msgid "rejection"
 msgstr ""
 
-#: src/mailgw-ctl:847
+#: src/mailgw-ctl:886
 msgid "delay"
 msgstr ""
 
-#: src/mailgw-ctl:847
+#: src/mailgw-ctl:886
 msgid "bounce"
 msgstr ""
 
 #. TRANSLATORS: strftime date format used in the daily summary
-#: src/mailgw-ctl:878
+#: src/mailgw-ctl:924
 msgid "%Y-%m-%d"
 msgstr ""
 
-#: src/mailgw-ctl:879
+#: src/mailgw-ctl:925
 #, python-brace-format
 msgid "Mail gateway summary {host} - {date} (UTC)"
 msgstr ""
 
-#: src/mailgw-ctl:882
+#: src/mailgw-ctl:928
 msgid "STATUS"
 msgstr ""
 
-#: src/mailgw-ctl:884
+#: src/mailgw-ctl:930
 msgid "Services: all active"
 msgstr ""
 
-#: src/mailgw-ctl:884
+#: src/mailgw-ctl:930
 #, python-brace-format
 msgid "Services: ❌ down: {list}"
 msgstr ""
 
-#: src/mailgw-ctl:885
+#: src/mailgw-ctl:931
 #, python-brace-format
 msgid "service {name} down"
 msgstr ""
 
-#: src/mailgw-ctl:887
+#: src/mailgw-ctl:933
 #, python-brace-format
 msgid "Queue now: {n} messages"
 msgstr ""
 
-#: src/mailgw-ctl:889
+#: src/mailgw-ctl:935
 #, python-brace-format
 msgid "{n} messages in queue"
 msgstr ""
 
-#: src/mailgw-ctl:891
+#: src/mailgw-ctl:937
 #, python-brace-format
 msgid "Certificate: expires in {days} days"
 msgstr ""
 
-#: src/mailgw-ctl:893
+#: src/mailgw-ctl:939
 #, python-brace-format
 msgid "certificate expires in {days} days"
 msgstr ""
 
-#: src/mailgw-ctl:898 src/mailgw-ctl:938
+#: src/mailgw-ctl:944 src/mailgw-ctl:984
 msgid "none"
 msgstr ""
 
-#: src/mailgw-ctl:899
+#: src/mailgw-ctl:945
 #, python-brace-format
 msgid "Blocklists: {lists} ({n} checked)"
 msgstr ""
 
-#: src/mailgw-ctl:901
+#: src/mailgw-ctl:947
 msgid "IP on a blocklist"
 msgstr ""
 
-#: src/mailgw-ctl:907
+#: src/mailgw-ctl:953
 #, python-brace-format
 msgid "SSH: {n} IPs currently banned by fail2ban"
 msgstr ""
 
-#: src/mailgw-ctl:910
+#: src/mailgw-ctl:956
 msgid ""
 "PER ACCOUNT (sent / deferred / bounced / rejected by the gateway / password "
 "failures)"
 msgstr ""
 
-#: src/mailgw-ctl:913
+#: src/mailgw-ctl:959
 msgid "not an account"
 msgstr ""
 
-#: src/mailgw-ctl:916
+#: src/mailgw-ctl:962
 #, python-brace-format
 msgid "{name}: {n} rejections"
 msgstr ""
 
-#: src/mailgw-ctl:916
+#: src/mailgw-ctl:962
 #, python-brace-format
 msgid "{name}: {n} password failures"
 msgstr ""
 
-#: src/mailgw-ctl:917
+#: src/mailgw-ctl:963
 #, python-brace-format
 msgid "{name}: {n} bounces"
 msgstr ""
 
-#: src/mailgw-ctl:923
+#: src/mailgw-ctl:969
 msgid "REASONS (most frequent)"
 msgstr ""
 
-#: src/mailgw-ctl:938
+#: src/mailgw-ctl:984
 msgid "CHANGES IN THE GATEWAY"
 msgstr ""
 
-#: src/mailgw-ctl:940
+#: src/mailgw-ctl:986
 msgid ""
 "Useful commands (on the server): mailgw-ctl status · mailgw-ctl log ACCOUNT"
 msgstr ""
 
-#: src/mailgw-ctl:947
+#: src/mailgw-ctl:993
 msgid "DETAIL (pflogsumm)"
 msgstr ""
 
 #. TRANSLATORS: strftime short date format used in the summary subject
-#: src/mailgw-ctl:950
+#: src/mailgw-ctl:996
 #, python-brace-format
 msgid "[{host}] Summary {date}: {n} sent"
 msgstr ""
 
-#: src/mailgw-ctl:950
+#: src/mailgw-ctl:996
 msgid "%m-%d"
 msgstr ""
 
-#: src/mailgw-ctl:952
+#: src/mailgw-ctl:998
 #, python-brace-format
 msgid "⚠ {n} to review"
 msgstr ""
 
-#: src/mailgw-ctl:953
+#: src/mailgw-ctl:999
 msgid "TO REVIEW"
 msgstr ""
 
-#: src/mailgw-ctl:960
+#: src/mailgw-ctl:1006
 msgid "Subject:"
 msgstr ""
 
-#: src/mailgw-ctl:967
+#: src/mailgw-ctl:1011
 msgid "Invalid recipient: {value!r}"
 msgstr ""
 
-#: src/mailgw-ctl:976
+#: src/mailgw-ctl:1013
 #, python-brace-format
 msgid "Summary sent to {recipients}: {subject}"
 msgstr ""
 
-#: src/mailgw-ctl:982
+#: src/mailgw-ctl:1019
 #, python-brace-format
 msgid "Queue: {n} pending messages"
 msgstr ""
 
-#: src/mailgw-ctl:982
+#: src/mailgw-ctl:1019
 msgid "(normal: 0)"
 msgstr ""
 
-#: src/mailgw-ctl:985
+#: src/mailgw-ctl:1022
 #, python-brace-format
 msgid "{id} from {sender} to {recipient}: {reason}"
 msgstr ""
 
-#: src/mailgw-ctl:989
+#: src/mailgw-ctl:1026
 msgid ""
 "Last 24 hours per account (sent / deferred / bounced / rejected by the "
 "gateway):"
 msgstr ""
 
-#: src/mailgw-ctl:992
+#: src/mailgw-ctl:1029
 msgid "deleted?"
 msgstr ""
 
-#: src/mailgw-ctl:995
+#: src/mailgw-ctl:1032
 msgid "rejection:"
 msgstr ""
 
-#: src/mailgw-ctl:998
+#: src/mailgw-ctl:1035
 #, python-brace-format
 msgid "The service {name} is not active."
 msgstr ""
 
-#: src/mailgw-ctl:1018
+#: src/mailgw-ctl:1055
 msgid "No activity in the last 48 hours."
 msgstr ""
 
-#: src/mailgw-ctl:1025
+#: src/mailgw-ctl:1062
 msgid "The sender must be an address of a loaded domain."
 msgstr ""
 
-#: src/mailgw-ctl:1028
+#: src/mailgw-ctl:1065
 msgid "Invalid destination address."
 msgstr ""
 
-#: src/mailgw-ctl:1033
+#: src/mailgw-ctl:1070
 #, python-brace-format
 msgid "Mail gateway test {host}"
 msgstr ""
 
-#: src/mailgw-ctl:1036
+#: src/mailgw-ctl:1073
 #, python-brace-format
 msgid ""
 "Test message sent from {host} by {user}.\n"
 "If it arrived, check in «Show original» that SPF, DKIM and DMARC say PASS.\n"
 msgstr ""
 
-#: src/mailgw-ctl:1040
+#: src/mailgw-ctl:1077
 #, python-brace-format
 msgid "Sent from {sender} to {recipient}. Waiting for the result..."
 msgstr ""
 
-#: src/mailgw-ctl:1047
+#: src/mailgw-ctl:1084
 msgid "No result yet: check it later in «Status» or in the log."
 msgstr ""
 
-#: src/mailgw-ctl:1052
+#: src/mailgw-ctl:1113
+msgid "Invalid WATCHDOG in {conf}: {value!r} (use off, notify or suspend)"
+msgstr ""
+
+#: src/mailgw-ctl:1127 src/mailgw-ctl:1156
+#, python-brace-format
+msgid "{name}: {bounces} bounces and {rejects} rejections in the last hour"
+msgstr ""
+
+#: src/mailgw-ctl:1129
+#, python-brace-format
+msgid ""
+"No account above the thresholds ({bounces} bounces or {rejects} rejections "
+"per hour)."
+msgstr ""
+
+#: src/mailgw-ctl:1165
+msgid ""
+"These accounts were SUSPENDED automatically. Check them with «mailgw-ctl log "
+"ACCOUNT» and, if it was legitimate, resume them with «mailgw-ctl app-resume "
+"ACCOUNT»."
+msgstr ""
+
+#: src/mailgw-ctl:1166
+#, python-brace-format
+msgid "[{host}] Accounts suspended: {names}"
+msgstr ""
+
+#: src/mailgw-ctl:1168
+msgid ""
+"These accounts are above the thresholds (not suspended: WATCHDOG=notify). "
+"Check them with «mailgw-ctl log ACCOUNT»."
+msgstr ""
+
+#: src/mailgw-ctl:1169
+#, python-brace-format
+msgid "[{host}] Unusual activity: {names}"
+msgstr ""
+
+#: src/mailgw-ctl:1179
 msgid "No records."
 msgstr ""
 
-#: src/mailgw-ctl:1061
+#: src/mailgw-ctl:1188
 msgid "Configuration regenerated and applied."
 msgstr ""
 
-#: src/mailgw-ctl:1074
+#: src/mailgw-ctl:1201
 #, python-brace-format
 msgid "Administration of the mail gateway {host}"
 msgstr ""
 
-#: src/mailgw-ctl:1079
+#: src/mailgw-ctl:1206
 msgid "also show the DKIM record if it is already published"
 msgstr ""
 
-#: src/mailgw-ctl:1090
+#: src/mailgw-ctl:1217
 msgid "print only this field (raw value)"
 msgstr ""
 
-#: src/mailgw-ctl:1100
+#: src/mailgw-ctl:1227
 msgid "YYYY-MM-DD (UTC); default: yesterday"
 msgstr ""
 
-#: src/mailgw-ctl:1101
+#: src/mailgw-ctl:1228
 msgid "comma-separated recipients"
 msgstr ""
 
-#: src/mailgw-ctl:1107
+#: src/mailgw-ctl:1234
 msgid "only write the files (used when the Docker container starts)"
 msgstr ""
 
-#: src/mailgw-ctl:1115
+#: src/mailgw-ctl:1236
+msgid ""
+"check the last hour and alert or suspend accounts above the thresholds (cron)"
+msgstr ""
+
+#: src/mailgw-ctl:1237
+msgid "only show what it would do"
+msgstr ""
+
+#: src/mailgw-ctl:1244
 #, python-brace-format
 msgid ""
 "GW_HOST and GW_IP must be set in {conf} (see config/mailgw.conf.example)."
 msgstr ""
 
-#: src/mailgw-ctl:1118
+#: src/mailgw-ctl:1247
 msgid "mailgw-ctl must run as root (or through sudo from the menu)."
 msgstr ""
 
-#: src/mailgw-ctl:1145
+#: src/mailgw-ctl:1274
 #, python-brace-format
 msgid "WARNING: the previous state could not be regenerated: {error}"
 msgstr ""
 
-#: src/mailgw-ctl:1148
+#: src/mailgw-ctl:1277
 #, python-brace-format
 msgid "ERROR: {error}"
 msgstr ""
@@ -914,39 +971,39 @@ msgid ""
 "postfwd + OpenDKIM). See contrib/zabbix/README.md in the asmrd repository."
 msgstr ""
 
-#: src/mailgw:17
+#: src/mailgw:19
 msgid "Mail gateway %s"
 msgstr ""
 
-#: src/mailgw:27
+#: src/mailgw:29
 msgid "Copy what you need and press Enter to go back to the menu... "
 msgstr ""
 
-#: src/mailgw:29
+#: src/mailgw:31
 msgid "Yes"
 msgstr ""
 
-#: src/mailgw:29
+#: src/mailgw:31
 msgid "No"
 msgstr ""
 
-#: src/mailgw:36
+#: src/mailgw:38
 msgid "There are no applications loaded yet."
 msgstr ""
 
-#: src/mailgw:37
+#: src/mailgw:39
 msgid "Choose the application"
 msgstr ""
 
-#: src/mailgw:44
+#: src/mailgw:46
 msgid "There are no domains loaded yet. Use «Add a domain»."
 msgstr ""
 
-#: src/mailgw:45
+#: src/mailgw:47
 msgid "Choose the domain"
 msgstr ""
 
-#: src/mailgw:49
+#: src/mailgw:51
 msgid ""
 "A domain is added ONCE per domain (e.g. example.org).\n"
 "\n"
@@ -955,15 +1012,15 @@ msgid ""
 "DNS of a domain» until everything is green."
 msgstr ""
 
-#: src/mailgw:52
+#: src/mailgw:54
 msgid "Domain (without www, e.g. example.org):"
 msgstr ""
 
-#: src/mailgw:53
+#: src/mailgw:55
 msgid "Add the domain %s?"
 msgstr ""
 
-#: src/mailgw:58
+#: src/mailgw:60
 msgid ""
 "Add an application (Nextcloud, Moodle, WordPress...).\n"
 "\n"
@@ -976,185 +1033,185 @@ msgid ""
 "are shown."
 msgstr ""
 
-#: src/mailgw:66
+#: src/mailgw:68
 msgid "Account name (lowercase letters, digits and hyphens):"
 msgstr ""
 
-#: src/mailgw:67
+#: src/mailgw:69
 msgid "What type of application is it?"
 msgstr ""
 
-#: src/mailgw:69
+#: src/mailgw:71
 msgid "Other"
 msgstr ""
 
-#: src/mailgw:70
+#: src/mailgw:72
 msgid "Public IP it sends from (several separated by commas):"
 msgstr ""
 
-#: src/mailgw:71
+#: src/mailgw:73
 msgid ""
 "Allowed sender (e.g. nextcloud@example.org; @domain allows the whole domain):"
 msgstr ""
 
-#: src/mailgw:72
-msgid "Messages per hour limit:"
+#: src/mailgw:74
+msgid "Hourly limit (each recipient counts as one message):"
 msgstr ""
 
-#: src/mailgw:73
+#: src/mailgw:75
 msgid "Description (optional, e.g. Nextcloud of the organization):"
 msgstr ""
 
-#: src/mailgw:74
+#: src/mailgw:76
 msgid ""
 "This will be created:\n"
 "\n"
 "  Account:     %s (%s)\n"
 "  IP:          %s\n"
 "  Sender:      %s\n"
-"  Limit:       %s per hour\n"
+"  Limit:       %s recipients per hour\n"
 "\n"
 "Confirm?"
 msgstr ""
 
-#: src/mailgw:86
+#: src/mailgw:88
 msgid "Which application do you want to suspend or resume?"
 msgstr ""
 
-#: src/mailgw:89
+#: src/mailgw:91
 msgid ""
 "The account %s is ACTIVE. Suspend it? The application will no longer be able "
 "to send mail."
 msgstr ""
 
-#: src/mailgw:91
+#: src/mailgw:93
 msgid "The account %s is SUSPENDED. Resume it?"
 msgstr ""
 
-#: src/mailgw:96
+#: src/mailgw:98
 msgid "Which application gets a new password?"
 msgstr ""
 
-#: src/mailgw:97
+#: src/mailgw:99
 msgid ""
 "A new password is generated for %s and the current one stops working "
 "immediately. You will have to load it into the application. Continue?"
 msgstr ""
 
-#: src/mailgw:102
+#: src/mailgw:104
 msgid "Which application do you want to modify?"
 msgstr ""
 
-#: src/mailgw:103
+#: src/mailgw:105
 msgid "What do you want to change in %s?"
 msgstr ""
 
-#: src/mailgw:104
+#: src/mailgw:106
 msgid "IP it sends from"
 msgstr ""
 
-#: src/mailgw:104
+#: src/mailgw:106
 msgid "Allowed senders"
 msgstr ""
 
-#: src/mailgw:104
+#: src/mailgw:106
 msgid "Hourly limit"
 msgstr ""
 
-#: src/mailgw:104
+#: src/mailgw:106
 msgid "Description"
 msgstr ""
 
-#: src/mailgw:106
+#: src/mailgw:108
 msgid "New value for %s (current: %s):"
 msgstr ""
 
-#: src/mailgw:107
+#: src/mailgw:109
 msgid "Change %s of %s to: %s ?"
 msgstr ""
 
-#: src/mailgw:111
+#: src/mailgw:113
 msgid "Which application do you want to DELETE?"
 msgstr ""
 
-#: src/mailgw:112
+#: src/mailgw:114
 msgid ""
 "Delete the account %s? The application will no longer be able to send. (To "
 "cut it temporarily, use Suspend.)"
 msgstr ""
 
-#: src/mailgw:113
+#: src/mailgw:115
 msgid "To confirm, type the account name (%s):"
 msgstr ""
 
-#: src/mailgw:114
+#: src/mailgw:116
 msgid "The name does not match: nothing was deleted."
 msgstr ""
 
-#: src/mailgw:118
+#: src/mailgw:120
 msgid "Sender (of a loaded domain, e.g. nextcloud@example.org):"
 msgstr ""
 
-#: src/mailgw:119
+#: src/mailgw:121
 msgid "Which address should the test go to? (ideally a Gmail account)"
 msgstr ""
 
-#: src/mailgw:124
+#: src/mailgw:126
 msgid "What do you want to do?"
 msgstr ""
 
-#: src/mailgw:125
+#: src/mailgw:127
 msgid "Add a domain"
 msgstr ""
 
-#: src/mailgw:126
+#: src/mailgw:128
 msgid "Show the missing DNS records of a domain"
 msgstr ""
 
-#: src/mailgw:127
+#: src/mailgw:129
 msgid "Check the DNS of a domain"
 msgstr ""
 
-#: src/mailgw:128
+#: src/mailgw:130
 msgid "Add an application"
 msgstr ""
 
-#: src/mailgw:129
+#: src/mailgw:131
 msgid "Show applications"
 msgstr ""
 
-#: src/mailgw:130
+#: src/mailgw:132
 msgid "Suspend / resume an application"
 msgstr ""
 
-#: src/mailgw:131
+#: src/mailgw:133
 msgid "Change the password of an application"
 msgstr ""
 
-#: src/mailgw:132
+#: src/mailgw:134
 msgid "Modify an application (IP, senders, limit)"
 msgstr ""
 
-#: src/mailgw:133
+#: src/mailgw:135
 msgid "Status: queue, sent and rejected (24 h)"
 msgstr ""
 
-#: src/mailgw:134
+#: src/mailgw:136
 msgid "Activity of an application"
 msgstr ""
 
-#: src/mailgw:135
+#: src/mailgw:137
 msgid "Send a test message"
 msgstr ""
 
-#: src/mailgw:136
+#: src/mailgw:138
 msgid "Change history"
 msgstr ""
 
-#: src/mailgw:137
+#: src/mailgw:139
 msgid "Delete an application"
 msgstr ""
 
-#: src/mailgw:138
+#: src/mailgw:140
 msgid "Exit"
 msgstr ""

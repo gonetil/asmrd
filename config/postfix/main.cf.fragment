@@ -36,6 +36,12 @@ smtpd_milters = unix:/run/opendkim/opendkim.sock
 non_smtpd_milters = $smtpd_milters
 milter_default_action = tempfail
 
+# Adjuntos rechazados por extensión (tabla generada por mailgw-ctl desde BLOCKED_EXTENSIONS)
+mime_header_checks = regexp:/etc/postfix/mailgw/mime_header_checks
+
+# Máximo de destinatarios por mensaje en el 587 (RCPT_PER_MESSAGE en mailgw.conf; por defecto 50)
+mailgw_recipient_limit = @RCPT_PER_MESSAGE@
+
 # Agregar Message-ID/Date si la aplicación no los manda (p. ej. Zabbix)
 local_header_rewrite_clients = permit_inet_interfaces, permit_sasl_authenticated
 

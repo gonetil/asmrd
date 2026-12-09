@@ -27,7 +27,7 @@ pot() {
 }
 
 update() {
-  for l in $(langs); do msgmerge --quiet --update --backup=none --no-fuzzy-matching "po/$l.po" "$POT"; echo "po/$l.po updated"; done
+  for l in $(langs); do msgmerge --quiet --update --backup=none --no-fuzzy-matching "po/$l.po" "$POT"; msgattrib --no-obsolete -o "po/$l.po" "po/$l.po"; echo "po/$l.po updated"; done
 }
 
 new() {

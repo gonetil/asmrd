@@ -31,7 +31,7 @@ COPY docker/rsyslog.conf /etc/rsyslog.conf
 COPY docker/logrotate-mail /etc/logrotate.d/mail
 COPY docker/postfwd-run docker/entrypoint.sh /opt/mailgw/docker/
 # Same cron files as a server install, plus a daily Postfix reload to pick up renewed certificates
-COPY config/cron/mailgw-resumen docker/cron-docker /opt/mailgw/cron/
+COPY config/cron/mailgw-resumen config/cron/mailgw-watchdog docker/cron-docker /opt/mailgw/cron/
 RUN chmod 750 /usr/local/sbin/mailgw-ctl && chmod 755 /usr/local/bin/mailgw \
       /opt/mailgw/docker/postfwd-run /opt/mailgw/docker/entrypoint.sh \
  && rm -f /etc/logrotate.d/rsyslog

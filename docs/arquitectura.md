@@ -23,9 +23,11 @@
 3. **Dovecot SASL:** si el usuario o la contraseña son incorrectos, responde `535`.
 4. **`reject_sender_login_mismatch`** con `smtpd_sender_login_maps`: si el remitente no pertenece a la cuenta, responde `553`.
 5. **`check_sasl_access`:** si la cuenta está suspendida, responde `554`.
-6. **postfwd:** si la IP no corresponde a *esa* cuenta, responde `554`; si superó el límite por hora, `450`.
-7. **OpenDKIM** firma. Si no responde, `milter_default_action = tempfail` deja el correo en espera.
-8. Entrega directa al MX del destino.
+6. **postfwd:** si la IP no corresponde a *esa* cuenta, responde `554`; si superó el límite por hora, `450`. postfwd se consulta en cada `RCPT TO`, así que **el límite cuenta destinatarios**: un mensaje a 10 personas consume 10.
+   - Además, más de `RCPT_PER_MESSAGE` destinatarios en un mismo mensaje reciben `452` (la aplicación los reenvía en otro mensaje).
+7. **Adjuntos:** si un adjunto tiene una extensión bloqueada (`BLOCKED_EXTENSIONS`), Postfix rechaza el mensaje con `550` (`mime_header_checks`).
+8. **OpenDKIM** firma. Si no responde, `milter_default_action = tempfail` deja el correo en espera.
+9. Entrega directa al MX del destino.
 
 ## Estado y configuración generada
 
@@ -42,11 +44,21 @@
 | `/etc/postfix/mailgw/sender_login` | remitente → cuentas |
 | `/etc/postfix/mailgw/sasl_access` | cuentas suspendidas |
 | `/etc/postfix/mailgw/clients.cidr` | IPs que pueden conectarse al 587 |
+| `/etc/postfix/mailgw/mime_header_checks` | Extensiones de adjuntos rechazadas |
 | `/etc/postfix/postfwd.cf` | reglas por cuenta |
 | `/etc/opendkim/mailgw/{KeyTable,SigningTable}` | firma |
 | `/etc/nftables.conf` | firewall (solo con `FIREWALL=nftables`) |
 
 Cada archivo se escribe de forma atómica. Además, se valida antes de aplicar: `postfwd -C`, `opendkim -n` y `nft -c`.
+
+## Vigilancia
+
+`mailgw-ctl watchdog` corre cada 5 minutos por cron (`/etc/cron.d/mailgw-watchdog`).
+- Si una cuenta acumula en la última hora `WATCHDOG_BOUNCES` rebotes o `WATCHDOG_REJECTS` rechazos del gateway (IP, remitente, límite, adjuntos), actúa según `WATCHDOG`:
+  - `notify` (por defecto): manda un aviso a `ALERT_TO`, como máximo uno cada 6 horas por cuenta;
+  - `suspend`: además suspende la cuenta;
+  - `off`: no hace nada.
+- Todo queda en el historial (`audit`). Al reactivar una cuenta a mano, se olvida su aviso anterior, así un problema nuevo avisa enseguida.
 
 ## Decisiones de diseño
 

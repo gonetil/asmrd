@@ -14,6 +14,9 @@ Los textos de los rechazos dependen del idioma configurado. Acá figuran en cast
 | `554 Cuenta suspendida` | La cuenta está suspendida | `app-resume` |
 | `554 Cuenta sin configuracion en el gateway` | Hay usuario en Dovecot pero no reglas en postfwd (estado incoherente) | `mailgw-ctl regen` |
 | `450 Limite de envios por hora superado` | La cuenta superó su límite | Revisar con `log`. Si es legítimo, `app-edit --limit`; si es spam, suspender |
+| `550 Attachment type not allowed in the mail gateway: ARCHIVO` | El adjunto tiene una extensión bloqueada | Mandarlo de otra forma (por ejemplo, un enlace de Nextcloud) o, si es legítimo, sacar la extensión de `BLOCKED_EXTENSIONS` |
+| `452 too many recipients` | Más destinatarios por mensaje que `RCPT_PER_MESSAGE` | Normal: la aplicación reenvía el resto. Si molesta, subir `RCPT_PER_MESSAGE` |
+| La cuenta pasó a «suspendida» sola | La vigilancia (`WATCHDOG=suspend`) detectó muchos rebotes o rechazos | `mailgw-ctl log CUENTA` y `mailgw-ctl audit`. Si era legítimo, `app-resume` |
 | `451 Server configuration problem` | postfwd no responde | `systemctl restart postfwd` |
 | Correos demorados con error de milter | OpenDKIM caído | `systemctl restart opendkim` y después `postqueue -f` |
 | Llega a spam con SPF, DKIM y DMARC en `pass` | Reputación de la IP o del remitente, o contenido | Revisar listas negras y esperar a que la IP gane reputación |

@@ -113,9 +113,10 @@ cp config/fail2ban/mailgw.local /etc/fail2ban/jail.d/   # agregar tus redes de a
 fail2ban-client -t && systemctl enable --now fail2ban && systemctl restart fail2ban
 ```
 
-### 9. Resumen diario (opcional)
+### 9. Resumen diario y vigilancia
 ```
-cp config/cron/mailgw-resumen /etc/cron.d/     # cambiar el destinatario
+cp config/cron/mailgw-watchdog /etc/cron.d/    # vigilancia de abuso cada 5 minutos (WATCHDOG y ALERT_TO en mailgw.conf)
+cp config/cron/mailgw-resumen /etc/cron.d/     # opcional: resumen diario (cambiar el destinatario)
 ```
 Monitoreo: ver [monitoreo.md](monitoreo.md). Para Zabbix hay un complemento opcional en `contrib/zabbix/`.
 

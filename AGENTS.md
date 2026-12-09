@@ -72,6 +72,7 @@ Hacé **una sola ronda de preguntas**, numeradas, explicando en pocas palabras p
 | 7 | **Primer dominio** desde el que se va a enviar (ej. `su-dominio.org`) y **quién maneja su DNS** | Para generar la clave DKIM y decirle exactamente qué registros cargar. | El dominio del nombre del gateway |
 | 8 | **Primera aplicación** (opcional ahora): tipo (Nextcloud, Moodle, WordPress, Drupal, CiviCRM, PeerTube, Zabbix u otra), **IP pública** del servidor de la aplicación, **dirección de remitente** que usa y envíos por hora | Para crear la cuenta. Si no la tiene clara, se agrega después con el menú. | Límite 200/h |
 | 9 | **A quién mandar el resumen diario** (opcional) | Cron de `mailgw-ctl report --send`. El remitente (`REPORT_FROM`) tiene que ser del dominio de la pregunta 7. | Sin resumen |
+| 9b | **A quién avisar si una cuenta parece abusar** y si, además de avisar, la cuenta se tiene que **suspender sola** | `ALERT_TO` y `WATCHDOG` (`notify` o `suspend`). Explicá que `suspend` frena un abuso enseguida pero puede cortar una aplicación legítima con muchos rebotes. | `notify`, avisos al mismo destinatario que el resumen |
 | 10 | **Buzón para reportes DMARC** (opcional) | `DMARC_RUA`, que sugiere el registro DMARC. | Vacío |
 | 11 | **Claves SSH públicas de quienes van a usar el menú** (opcional) | Van en `/home/mailadmin/.ssh/authorized_keys`, para el acceso `ssh mailadmin@GATEWAY`. | Ninguna (lo puede agregar después) |
 
@@ -97,7 +98,7 @@ Hacé **una sola ronda de preguntas**, numeradas, explicando en pocas palabras p
    - **Paso 6 (SSH): no dejes a la persona sin acceso.** Ver §5 antes de recargar `ssh`.
    - **Paso 7:** con `FIREWALL=nftables` (por defecto en servidor), `mailgw-ctl regen` aplica el firewall generado. Ver §5 si el servidor no es dedicado.
    - **Paso 8 (fail2ban):** poné en `ignoreip` las redes de la pregunta 5.
-   - **Paso 9:** solo si respondió la pregunta 9. Cambiá el destinatario en el archivo de cron.
+   - **Paso 9:** el cron de vigilancia siempre. El del resumen, solo si respondió la pregunta 9: cambiá el destinatario en el archivo.
 3. **Primer dominio:** `mailgw-ctl domain-add DOMINIO`. La salida trae los registros DNS (DKIM, SPF y DMARC) que la persona tiene que cargar. **Vos no los podés cargar.**
    - Pasáselos tal cual, en un bloque fácil de copiar, y explicale que los tiene que cargar quien administra el DNS de ese dominio.
    - Después, `mailgw-ctl domain-check DOMINIO`. Si todavía no los cargó, **no esperes indefinidamente**: terminá el resto y dejalo como pendiente.

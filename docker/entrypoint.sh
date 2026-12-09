@@ -29,5 +29,8 @@ touch /var/log/mail.log && chown syslog:adm /var/log/mail.log 2>/dev/null || tru
 
 # cron: same files as a server install
 install -m 644 /opt/mailgw/cron/* /etc/cron.d/
+# daily summary only if REPORT_TO is set (comma-separated recipients)
+RT=$(val REPORT_TO)
+if [ -n "$RT" ]; then sed -i "s/--send [^ ]*/--send $RT/" /etc/cron.d/mailgw-resumen; else rm -f /etc/cron.d/mailgw-resumen; fi
 
 exec /usr/bin/supervisord -n -c /etc/supervisor/supervisord.conf

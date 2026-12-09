@@ -71,14 +71,14 @@ At the end, the configuration and the password to load into the application are 
     peertube PeerTube zabbix Zabbix other "$(t "Other")" 3>&1 1>&2 2>&3) || return
   ips=$(ask "$(t "Public IP it sends from (several separated by commas):")") || return
   frm=$(ask "$(t "Allowed sender (e.g. nextcloud@example.org; @domain allows the whole domain):")") || return
-  lim=$(ask "$(t "Messages per hour limit:")" 200) || return
+  lim=$(ask "$(t "Hourly limit (each recipient counts as one message):")" 200) || return
   desc=$(ask "$(t "Description (optional, e.g. Nextcloud of the organization):")") || return
   yesno "$(t "This will be created:
 
   Account:     %s (%s)
   IP:          %s
   Sender:      %s
-  Limit:       %s per hour
+  Limit:       %s recipients per hour
 
 Confirm?" "$n" "$ty" "$ips" "$frm" "$lim")" || return
   plain app-add "$n" --type "$ty" --ips "$ips" --senders "$frm" --limit "$lim" --description "$desc"

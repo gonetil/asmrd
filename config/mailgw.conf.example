@@ -21,6 +21,22 @@ DMARC_RUA=dmarc-reports@example.org
 # Por ejemplo, para un agente de monitoreo: FIREWALL_ALLOW=10050/192.0.2.5
 FIREWALL_ALLOW=
 
+# --- Protección contra abuso (fase 1) ---
+# Adjuntos rechazados por extensión, separados por coma. "none" desactiva el filtro.
+# Por defecto: ejecutables, scripts, imágenes de disco y documentos de Office con macros.
+#BLOCKED_EXTENSIONS=exe,com,scr,pif,bat,cmd,cpl,msi,msp,vbs,vbe,js,jse,wsf,wsh,hta,ps1,jar,lnk,reg,iso,img,vhd,vhdx,docm,dotm,xlsm,xltm,xlam,pptm,potm,ppam
+# Máximo de destinatarios por mensaje (los demás reciben "452 too many recipients" y la aplicación reintenta).
+#RCPT_PER_MESSAGE=50
+# Vigilancia cada 5 minutos (cron mailgw-watchdog): off, notify (solo avisa) o suspend (avisa y suspende la cuenta)
+# cuando una cuenta supera, en la última hora, WATCHDOG_BOUNCES rebotes o WATCHDOG_REJECTS rechazos del gateway.
+WATCHDOG=notify
+#WATCHDOG_BOUNCES=50
+#WATCHDOG_REJECTS=30
+# Quién recibe los avisos de la vigilancia (separados por coma).
+ALERT_TO=admin@example.org
+# Solo Docker: destinatarios del resumen diario (en servidor se configuran en /etc/cron.d/mailgw-resumen).
+#REPORT_TO=admin@example.org
+
 # --- Opcionales (normalmente no hace falta tocarlos) ---
 # Certificado TLS (por defecto, el de Let's Encrypt de GW_HOST).
 #TLS_CERT=/etc/letsencrypt/live/relay.example.org/fullchain.pem

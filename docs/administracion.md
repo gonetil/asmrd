@@ -41,6 +41,7 @@ mailgw-ctl report [--day AAAA-MM-DD] [--send a@x,b@y]   # resumen de un día (po
 mailgw-ctl test REMITENTE DESTINO      # envío de prueba desde el propio gateway
 mailgw-ctl audit [--lines N]          # historial de cambios
 mailgw-ctl regen                       # regenera y aplica toda la configuración
+mailgw-ctl watchdog [--dry-run]        # vigilancia de abuso (la corre cron cada 5 minutos)
 ```
 
 - Las opciones en castellano de versiones anteriores (`--tipo`, `--remitentes`, `--limite`, `--descripcion`, `--dia`, `--enviar`, `--lineas`, `--todos`) se siguen aceptando.
@@ -49,8 +50,26 @@ mailgw-ctl regen                       # regenera y aplica toda la configuració
   - nombres de 3 a 31 caracteres, en minúsculas, con números y guiones;
   - solo IPv4, con redes de /24 como máximo;
   - el dominio de cada remitente tiene que estar cargado;
-  - el límite va de 1 a 20000 por hora.
+  - el límite va de 1 a 20000 por hora, y **cuenta destinatarios**: un mensaje a 10 personas consume 10.
 - **La contraseña se muestra una sola vez.** Solo se guarda su hash (BLF-CRYPT).
+
+## Protección contra abuso
+
+En `/etc/mailgw/mailgw.conf` (después de cambiar algo, `mailgw-ctl regen`; para `RCPT_PER_MESSAGE`, además `tools/apply-config.sh`):
+
+| Opción | Para qué | Por defecto |
+|---|---|---|
+| `BLOCKED_EXTENSIONS` | Extensiones de adjuntos rechazadas (`none` desactiva el filtro) | Ejecutables, scripts, imágenes de disco y documentos de Office con macros |
+| `RCPT_PER_MESSAGE` | Máximo de destinatarios por mensaje | 50 |
+| `WATCHDOG` | Vigilancia: `off`, `notify` (avisa) o `suspend` (avisa y suspende) | `notify` |
+| `WATCHDOG_BOUNCES`, `WATCHDOG_REJECTS` | Umbrales por cuenta en la última hora | 50 y 30 |
+| `ALERT_TO` | Quién recibe los avisos de la vigilancia | Nadie (solo queda en el historial) |
+
+Si la vigilancia suspendió una cuenta:
+1. revisar qué pasó con `mailgw-ctl log CUENTA`;
+2. si era legítimo (por ejemplo, una lista con muchas direcciones viejas), reactivarla con `mailgw-ctl app-resume CUENTA` y, si hace falta, subir los umbrales.
+
+El filtro de adjuntos mira el nombre del archivo, no su contenido. No detecta un ejecutable dentro de un `.zip`: para eso hace falta un antivirus, que está previsto en una fase siguiente.
 
 ## Alta de una aplicación
 
