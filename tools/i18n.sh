@@ -1,25 +1,25 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Translation maintenance for ASMR / asmrd (GNU gettext). The gettext domain stays "mailgw". Requires the "gettext" package.
-#   tools/i18n.sh pot            extract the strings from the code into po/mailgw.pot
-#   tools/i18n.sh update         merge po/mailgw.pot into every po/LANG.po
+# Translation maintenance for ASMR / asmrd (GNU gettext). Requires the "gettext" package.
+#   tools/i18n.sh pot            extract the strings from the code into po/asmrd.pot
+#   tools/i18n.sh update         merge po/asmrd.pot into every po/LANG.po
 #   tools/i18n.sh new LANG       start a new language (po/LANG.po)
-#   tools/i18n.sh compile        compile po/*.po into build/locale/LANG/LC_MESSAGES/mailgw.mo
+#   tools/i18n.sh compile        compile po/*.po into build/locale/LANG/LC_MESSAGES/asmrd.mo
 #   tools/i18n.sh install [DIR]  compile and install the .mo files (default DIR: /usr/local/share/locale)
 #   tools/i18n.sh check          report untranslated or fuzzy strings
 set -euo pipefail
 export TZ=UTC   # no local timezone in the .pot headers
 cd "$(dirname "$0")/.."
-DOMAIN=mailgw
+DOMAIN=asmrd
 POT=po/$DOMAIN.pot
 langs() { for f in po/*.po; do [ -e "$f" ] && basename "$f" .po; done; }
 
 pot() {
   local tmp; tmp=$(mktemp -d)
   xgettext -L Python --from-code=UTF-8 --keyword=_ --add-comments=TRANSLATORS \
-    -o "$tmp/py.pot" src/mailgw-ctl contrib/zabbix/build-template.py
+    -o "$tmp/py.pot" src/asmrd-ctl contrib/zabbix/build-template.py
   xgettext -L Shell --from-code=UTF-8 --keyword=t --flag=t:1:c-format --add-comments=TRANSLATORS \
-    -o "$tmp/sh.pot" src/mailgw
+    -o "$tmp/sh.pot" src/asmrd
   msgcat --use-first "$tmp/py.pot" "$tmp/sh.pot" | sed -e 's/charset=CHARSET/charset=UTF-8/' \
     -e 's/^"Project-Id-Version: PACKAGE VERSION/"Project-Id-Version: asmrd/' > "$POT"
   rm -rf "$tmp"

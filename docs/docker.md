@@ -1,16 +1,16 @@
 # Docker
 
-Alternativa opcional a la [instalación en el servidor](instalacion.md). Las dos formas usan **los mismos archivos de `config/` y el mismo `mailgw.conf`**: el contenedor los aplica con `tools/apply-config.sh`, igual que en un servidor.
+Alternativa opcional a la [instalación en el servidor](instalacion.md). Las dos formas usan **los mismos archivos de `config/` y el mismo `asmrd.conf`**: el contenedor los aplica con `tools/apply-config.sh`, igual que en un servidor.
 
 ## Qué se levanta
 
 | Servicio | Imagen | Para qué |
 |---|---|---|
-| `asmrd` | se construye desde `docker/Dockerfile` (Ubuntu 26.04) | Postfix, Dovecot (solo SASL), OpenDKIM, postfwd, rsyslog y cron, supervisados por supervisord. Incluye `mailgw-ctl`, el menú y las traducciones |
+| `asmrd` | se construye desde `docker/Dockerfile` (Ubuntu 26.04) | Postfix, Dovecot (solo SASL), OpenDKIM, postfwd, rsyslog y cron, supervisados por supervisord. Incluye `asmrd-ctl`, el menú y las traducciones |
 | `certbot` | `certbot/certbot` (perfil `certbot`) | Obtiene y renueva el certificado por el puerto 80 |
 
 Los servicios de correo van **en un solo contenedor** a propósito:
-- `mailgw-ctl` genera la configuración de los cuatro servicios y los recarga en cada cambio;
+- `asmrd-ctl` genera la configuración de los cuatro servicios y los recarga en cada cambio;
 - si estuvieran en contenedores separados, el asistente necesitaría acceso al socket de Docker, lo que equivale a dar acceso de root sobre el servidor.
 
 ## Requisitos
@@ -27,9 +27,9 @@ Los servicios de correo van **en un solo contenedor** a propósito:
 
 ```
 git clone … asmrd && cd asmrd
-mkdir -p data/etc-mailgw
-cp config/mailgw.conf.example data/etc-mailgw/mailgw.conf
-editor data/etc-mailgw/mailgw.conf          # LANGUAGE, GW_HOST, GW_IP, REPORT_FROM, DMARC_RUA
+mkdir -p data/etc-asmrd
+cp config/asmrd.conf.example data/etc-asmrd/asmrd.conf
+editor data/etc-asmrd/asmrd.conf          # LANGUAGE, GW_HOST, GW_IP, REPORT_FROM, DMARC_RUA
 
 # primer certificado (usa el puerto 80)
 docker compose --profile certbot run --rm --entrypoint certbot certbot certonly --standalone \
@@ -43,9 +43,9 @@ Mientras no exista el certificado, el contenedor arranca con uno **autofirmado t
 ## Administración
 
 ```
-docker compose exec asmrd mailgw                      # menú
-docker compose exec asmrd mailgw-ctl app-list        # cualquier comando de mailgw-ctl
-docker compose exec asmrd mailgw-ctl domain-add example.org
+docker compose exec asmrd asmrd                       # menú
+docker compose exec asmrd asmrd-ctl app-list        # cualquier comando de asmrd-ctl
+docker compose exec asmrd asmrd-ctl domain-add example.org
 ```
 Todo lo de [administracion.md](administracion.md) vale igual, anteponiendo `docker compose exec asmrd`.
 
@@ -59,10 +59,10 @@ Tené en cuenta que pertenecer al grupo `docker` equivale a ser root.
 
 | En el servidor | En el contenedor | Contenido |
 |---|---|---|
-| `data/etc-mailgw/` | `/etc/mailgw` | `mailgw.conf` y el estado (cuentas y dominios) |
-| `data/dkim/` | `/etc/opendkim/mailgw` | Claves DKIM: **lo más importante para respaldar** |
-| `data/backups/` | `/var/backups/mailgw` | Backups del estado, uno antes de cada cambio |
-| `data/log/` | `/var/log` | `mail.log` y `mailgw/audit.log` |
+| `data/etc-asmrd/` | `/etc/asmrd` | `asmrd.conf` y el estado (cuentas y dominios) |
+| `data/dkim/` | `/etc/opendkim/asmrd` | Claves DKIM: **lo más importante para respaldar** |
+| `data/backups/` | `/var/backups/asmrd` | Backups del estado, uno antes de cada cambio |
+| `data/log/` | `/var/log` | `mail.log` y `asmrd/audit.log` |
 | `data/letsencrypt/` | `/etc/letsencrypt` | Certificado (lo escribe `certbot`; `asmrd` lo lee) |
 | volumen `spool` | `/var/spool/postfix` | Cola de correo |
 
@@ -72,23 +72,23 @@ En cada arranque, el contenedor:
 
 Por eso no hace falta guardar nada más.
 
-La vigilancia de abuso ya viene en el cron del contenedor (avisos a `ALERT_TO`). El resumen diario se activa poniendo los destinatarios en `REPORT_TO` en `mailgw.conf`.
+La vigilancia de abuso ya viene en el cron del contenedor (avisos a `ALERT_TO`). El resumen diario se activa poniendo los destinatarios en `REPORT_TO` en `asmrd.conf`.
 
 ## Diferencias con la instalación en servidor
 
 | | Servidor | Docker |
 |---|---|---|
-| Servicios | systemd | supervisord (`mailgw-ctl` los recarga con `supervisorctl signal`) |
+| Servicios | systemd | supervisord (`asmrd-ctl` los recarga con `supervisorctl signal`) |
 | Filtro del 587 por IP | Postfix (`clients.cidr`) + nftables | Solo Postfix (`clients.cidr`): rechaza al conectar, antes de AUTH. `FIREWALL=none` por defecto |
 | SSH, fail2ban | En el servidor | Fuera del alcance del contenedor (son del servidor que corre Docker) |
 | Certificado | certbot + hook que recarga Postfix | Contenedor `certbot`; Postfix se recarga todos los días por cron |
 | Logs | rsyslog del sistema | rsyslog dentro del contenedor, en `data/log`, y en `docker compose logs` |
 
-Los dos modos se distinguen solos: `mailgw-ctl` detecta si hay systemd. Se puede forzar con `SERVICE_MANAGER` y `FIREWALL` en `mailgw.conf`.
+Los dos modos se distinguen solos: `asmrd-ctl` detecta si hay systemd. Se puede forzar con `SERVICE_MANAGER` y `FIREWALL` en `asmrd.conf`.
 
 **Filtro por IP con Docker:** Docker conserva la IP de origen de las conexiones que llegan por el puerto publicado, así que `clients.cidr` ve la IP real de cada aplicación.
 - Si además querés filtrar en el firewall del servidor, hay que hacerlo en la cadena `DOCKER-USER` de iptables o nftables: Docker no respeta las reglas comunes de `INPUT`.
-- `mailgw-ctl` no gestiona ese firewall en modo Docker.
+- `asmrd-ctl` no gestiona ese firewall en modo Docker.
 
 ## Actualizar
 

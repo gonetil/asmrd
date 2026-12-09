@@ -1,3 +1,0 @@
-# /etc/sudoers.d/mailgw (modo 0440; validar con visudo -cf)
-# mailadmin solo puede ejecutar el backend del gateway, que valida todas las entradas
-mailadmin ALL=(root) NOPASSWD: /usr/local/sbin/mailgw-ctl

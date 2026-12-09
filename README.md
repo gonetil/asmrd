@@ -40,29 +40,31 @@ aplicación ──587 STARTTLS + usuario/contraseña──▶ Postfix
    ──▶ entrega directa al destino
 ```
 
-El estado (cuentas y dominios) vive en archivos JSON en `/etc/mailgw`. `mailgw-ctl` genera a partir de ellos la configuración de Dovecot, Postfix, postfwd, OpenDKIM y nftables, la valida y la aplica.
+El estado (cuentas y dominios) vive en archivos JSON en `/etc/asmrd`. `asmrd-ctl` genera a partir de ellos la configuración de Dovecot, Postfix, postfwd, OpenDKIM y nftables, la valida y la aplica.
 
 ## Nombres
 
-El proyecto se llama **ASMR** (Application Simple Mail Relay) y el repositorio y la imagen Docker, **asmrd**. Los comandos (`mailgw`, `mailgw-ctl`), las rutas (`/etc/mailgw`, `/var/log/mailgw`…) y las claves de monitoreo (`mailgw.*`) conservan el nombre original, para que las instalaciones existentes sigan funcionando.
+El proyecto se llama **ASMR** (Application Simple Mail Relay). El repositorio, la imagen Docker, los comandos (`asmrd`, `asmrd-ctl`) y las rutas (`/etc/asmrd`, `/var/log/asmrd`…) se llaman **asmrd**.
+
+Las instalaciones anteriores, de cuando el asistente se llamaba *mailgw*, se migran con `tools/migrate-from-mailgw.sh`. Ver [docs/instalacion.md](docs/instalacion.md#migrar-desde-mailgw).
 
 ## Estructura del repositorio
 
 | Ruta | Contenido |
 |---|---|
-| `src/mailgw-ctl` | Backend (Python). Se instala en `/usr/local/sbin/` |
-| `src/mailgw` | Menú (bash + whiptail). Se instala en `/usr/local/bin/` |
+| `src/asmrd-ctl` | Backend (Python). Se instala en `/usr/local/sbin/` |
+| `src/asmrd` | Menú (bash + whiptail). Se instala en `/usr/local/bin/` |
 | `config/` | Configuración fija de cada componente, con valores de ejemplo |
 | `contrib/zabbix/` | Complemento opcional: plantilla de Zabbix y script de métricas |
-| `po/` | Traducciones: plantilla `mailgw.pot` y un `.po` por idioma |
+| `po/` | Traducciones: plantilla `asmrd.pot` y un `.po` por idioma |
 | `tools/i18n.sh` | Mantenimiento de las traducciones (extraer, actualizar, compilar, instalar) |
-| `tools/apply-config.sh` | Aplica `config/` con los valores de `mailgw.conf` (servidor y Docker) |
+| `tools/apply-config.sh` | Aplica `config/` con los valores de `asmrd.conf` (servidor y Docker) |
 | `docker/`, `compose.yaml` | Imagen y servicios para la instalación con Docker |
 | `docs/` | Documentación |
 
 ## Instalación
 
-Hay dos formas, que usan los mismos archivos de configuración (`config/` y `mailgw.conf`):
+Hay dos formas, que usan los mismos archivos de configuración (`config/` y `asmrd.conf`):
 - **en el servidor**, con los paquetes de Ubuntu: [docs/instalacion.md](docs/instalacion.md);
 - **con Docker** (`compose.yaml`): [docs/docker.md](docs/docker.md).
 
@@ -84,7 +86,7 @@ Si le pedís a un asistente de IA (Claude Code, Codex, Gemini CLI…) que instal
 
 En uso en producción en Ubuntu 26.04 LTS (Postfix 3.10, Dovecot 2.4). La instalación en servidor es manual, guiada por [docs/instalacion.md](docs/instalacion.md). Falta un script de instalación completa.
 
-La interfaz, los mensajes y el resumen diario están disponibles en **inglés y castellano**. El idioma se elige en `/etc/mailgw/mailgw.conf` (`LANGUAGE`), con traducciones de GNU gettext en `po/`. Ver [desarrollo](docs/desarrollo.md#traducciones-gettext) para agregar un idioma.
+La interfaz, los mensajes y el resumen diario están disponibles en **inglés y castellano**. El idioma se elige en `/etc/asmrd/asmrd.conf` (`LANGUAGE`), con traducciones de GNU gettext en `po/`. Ver [desarrollo](docs/desarrollo.md#traducciones-gettext) para agregar un idioma.
 
 ## Licencia
 

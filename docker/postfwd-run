@@ -3,7 +3,7 @@
 # Runs postfwd for supervisord with the same settings as a server install (/etc/default/postfwd).
 # postfwd must run as a daemon: with --nodaemon its cache process does not exist and rate() (the hourly
 # limit per account) does not work. This wrapper stays in the foreground, watches the daemon and forwards
-# HUP (reload, sent by mailgw-ctl through supervisorctl) and TERM.
+# HUP (reload, sent by asmrd-ctl through supervisorctl) and TERM.
 set -uo pipefail
 . /etc/default/postfwd
 PID=/run/postfwd.pid

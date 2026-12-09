@@ -11,7 +11,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--lang", default="en")
 ap.add_argument("--localedir", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "build", "locale"))
 args = ap.parse_args()
-_ = gettext.translation("mailgw", args.localedir, languages=[args.lang], fallback=True).gettext
+_ = gettext.translation("asmrd", args.localedir, languages=[args.lang], fallback=True).gettext
 
 T = "Template ASMR"
 NS = uuid.UUID("6f1c3c3e-5b0a-4c55-9a43-6d61696c6777")
@@ -33,44 +33,44 @@ def item(key, name, extra, triggers=()):
 E = lambda k: f"/{T}/{k}"
 GW = _("Mail gateway")
 
-item("mailgw.queue", _("Mail: messages in queue"), ["delay: 1m", "history: 30d"], [
-    ("queue50", f"min({E('mailgw.queue')},15m)>50", GW + ": " + _("more than 50 messages in queue for 15 min"), "WARNING",
-     _("The queue is not emptying: destinations rejecting or delaying. Check with mailgw-ctl status.")),
-    ("queue300", f"min({E('mailgw.queue')},15m)>300", GW + ": " + _("more than 300 messages in queue"), "HIGH",
-     _("Possible mass sending or a serious delivery problem. Check mailgw-ctl status and suspend the account if it is spam.")),
-    ("nodata", f"nodata({E('mailgw.queue')},15m)=1", GW + ": " + _("no data from the agent for 15 min"), "AVERAGE", ""),
+item("asmrd.queue", _("Mail: messages in queue"), ["delay: 1m", "history: 30d"], [
+    ("queue50", f"min({E('asmrd.queue')},15m)>50", GW + ": " + _("more than 50 messages in queue for 15 min"), "WARNING",
+     _("The queue is not emptying: destinations rejecting or delaying. Check with asmrd-ctl status.")),
+    ("queue300", f"min({E('asmrd.queue')},15m)>300", GW + ": " + _("more than 300 messages in queue"), "HIGH",
+     _("Possible mass sending or a serious delivery problem. Check asmrd-ctl status and suspend the account if it is spam.")),
+    ("nodata", f"nodata({E('asmrd.queue')},15m)=1", GW + ": " + _("no data from the agent for 15 min"), "AVERAGE", ""),
 ])
-item("mailgw.stats", _("Mail: statistics for the last hour (JSON)"),
+item("asmrd.stats", _("Mail: statistics for the last hour (JSON)"),
      ["delay: 5m", "history: 1d", "trends: '0'", "value_type: TEXT"])
 for k, n, trig in [
     ("sent", _("sent"), None),
     ("deferred", _("deferred"), (30, "WARNING", _("Many deferred messages: a destination is temporarily rejecting (blocklist? destination limit?)."))),
-    ("bounced", _("bounced"), (30, "WARNING", _("Many bounces: nonexistent addresses or rejection due to reputation. Check mailgw-ctl log."))),
-    ("rejected", _("rejected by the gateway"), (20, "WARNING", _("An application is misconfigured (sender, IP) or a compromised account is trying to send. Check mailgw-ctl status."))),
+    ("bounced", _("bounced"), (30, "WARNING", _("Many bounces: nonexistent addresses or rejection due to reputation. Check asmrd-ctl log."))),
+    ("rejected", _("rejected by the gateway"), (20, "WARNING", _("An application is misconfigured (sender, IP) or a compromised account is trying to send. Check asmrd-ctl status."))),
     ("authfail", _("authentication failures"), (10, "WARNING", _("Old password in some application, or password guessing attempts."))),
 ]:
     trs = []
     if trig:
         lim, prio, desc = trig
-        trs.append((k, f"last({E('mailgw.' + k)})>{lim}",
+        trs.append((k, f"last({E('asmrd.' + k)})>{lim}",
                     GW + ": " + _("more than {n} {what} in the last hour").format(n=lim, what=n), prio, desc))
-    item(f"mailgw.{k}", _("Mail: {what} (last hour)").format(what=n),
+    item(f"asmrd.{k}", _("Mail: {what} (last hour)").format(what=n),
          ["type: DEPENDENT", "delay: '0'", "history: 30d",
           "preprocessing:", "  - type: JSONPATH", "    parameters:", f"      - $.{k}",
-          "master_item:", "  key: mailgw.stats"], trs)
-item("mailgw.cert.days", _("Mail: days until the certificate expires"), ["delay: 6h", "history: 30d", "units: d"], [
-    ("cert15", f"last({E('mailgw.cert.days')})<15", GW + ": " + _("the certificate expires in less than 15 days"), "WARNING",
+          "master_item:", "  key: asmrd.stats"], trs)
+item("asmrd.cert.days", _("Mail: days until the certificate expires"), ["delay: 6h", "history: 30d", "units: d"], [
+    ("cert15", f"last({E('asmrd.cert.days')})<15", GW + ": " + _("the certificate expires in less than 15 days"), "WARNING",
      _("certbot is not renewing. Try certbot renew --dry-run (it needs port 80).")),
-    ("cert5", f"last({E('mailgw.cert.days')})<5", GW + ": " + _("the certificate expires in less than 5 days"), "HIGH", ""),
+    ("cert5", f"last({E('asmrd.cert.days')})<5", GW + ": " + _("the certificate expires in less than 5 days"), "HIGH", ""),
 ])
-item("mailgw.rbl", _("Mail: blocklists (JSON)"), ["delay: 30m", "history: 7d", "trends: '0'", "value_type: TEXT"])
-item("mailgw.rbl.listed", _("Mail: blocklists the IP is on"),
+item("asmrd.rbl", _("Mail: blocklists (JSON)"), ["delay: 30m", "history: 7d", "trends: '0'", "value_type: TEXT"])
+item("asmrd.rbl.listed", _("Mail: blocklists the IP is on"),
      ["type: DEPENDENT", "delay: '0'", "history: 30d",
       "preprocessing:", "  - type: JSONPATH", "    parameters:", "      - $.listed",
-      "master_item:", "  key: mailgw.rbl"], [
-    ("rbl", f"last({E('mailgw.rbl.listed')})>0", GW + ": " + _("the gateway IP is on a blocklist"), "HIGH",
+      "master_item:", "  key: asmrd.rbl"], [
+    ("rbl", f"last({E('asmrd.rbl.listed')})>0", GW + ": " + _("the gateway IP is on a blocklist"), "HIGH",
      _("See which list in the last value of «Mail: blocklists (JSON)» and request removal. Check whether some account sent spam.")),
-    ("rblerr", f"last({E('mailgw.rbl.listed')})<0", GW + ": " + _("blocklists could not be checked"), "INFO", ""),
+    ("rblerr", f"last({E('asmrd.rbl.listed')})<0", GW + ": " + _("blocklists could not be checked"), "INFO", ""),
 ])
 for port, n in [(587, "submission 587"), (25, "Postfix local 25"), (10040, "postfwd 10040")]:
     item(f"net.tcp.listen[{port}]", _("Mail: listening on {what}").format(what=n), ["delay: 1m", "history: 7d"], [

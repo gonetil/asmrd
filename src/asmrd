@@ -1,20 +1,20 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# mailgw — ASMR (asmrd) mail gateway menu (for the mailadmin user, through SSH ForceCommand)
-# Every action goes through: sudo /usr/local/sbin/mailgw-ctl <subcommand> <args>  (which validates the input)
-# Translations: the menu asks mailgw-ctl for the active catalog (LANGUAGE in /etc/mailgw/mailgw.conf).
+# asmrd — ASMR mail gateway menu (for the mailadmin user, through SSH ForceCommand)
+# Every action goes through: sudo /usr/local/sbin/asmrd-ctl <subcommand> <args>  (which validates the input)
+# Translations: the menu asks asmrd-ctl for the active catalog (LANGUAGE in /etc/asmrd/asmrd.conf).
 # This does not depend on the system locale (bash gettext ignores LANGUAGE when the locale is C).
 set -u
-CTL=(sudo -n /usr/local/sbin/mailgw-ctl)
-[ "$(id -u)" -eq 0 ] && CTL=(/usr/local/sbin/mailgw-ctl)
+CTL=(sudo -n /usr/local/sbin/asmrd-ctl)
+[ "$(id -u)" -eq 0 ] && CTL=(/usr/local/sbin/asmrd-ctl)
 
-declare -gA MAILGW_TR=()
+declare -gA ASMRD_TR=()
 eval "$("${CTL[@]}" i18n 2>/dev/null)"
 # t "text" [args...]: translated text; with args, works like printf (%s)
-t() { local s="${MAILGW_TR[$1]-$1}"; shift; if [ $# -gt 0 ]; then printf -- "$s" "$@"; else printf '%s' "$s"; fi; }
+t() { local s="${ASMRD_TR[$1]-$1}"; shift; if [ $# -gt 0 ]; then printf -- "$s" "$@"; else printf '%s' "$s"; fi; }
 
-GW_HOST=$(sed -n 's/^GW_HOST=["\x27]\{0,1\}\([^"\x27]*\).*/\1/p' /etc/mailgw/mailgw.conf 2>/dev/null)
-# mailadmin cannot read /etc/mailgw (0700): fall back to the system name
+GW_HOST=$(sed -n 's/^GW_HOST=["\x27]\{0,1\}\([^"\x27]*\).*/\1/p' /etc/asmrd/asmrd.conf 2>/dev/null)
+# mailadmin cannot read /etc/asmrd (0700): fall back to the system name
 [ -n "$GW_HOST" ] || GW_HOST=$(hostname -f 2>/dev/null || hostname)
 T="$(t "Mail gateway %s" "$GW_HOST")"
 export NEWT_COLORS='root=,blue'
@@ -87,7 +87,7 @@ Confirm?" "$n" "$ty" "$ips" "$frm" "$lim")" || return
 suspend_resume() {
   local n e; n=$(pick_app "$(t "Which application do you want to suspend or resume?")") || return
   e=$(awk -F'\t' -v n="$n" '$1==n{print $2}' "$TMP")
-  if [ "$e" = activa ]; then
+  if [ "$e" = active ]; then
     yesno "$(t "The account %s is ACTIVE. Suspend it? The application will no longer be able to send mail." "$n")" && show app-suspend "$n"
   else
     yesno "$(t "The account %s is SUSPENDED. Resume it?" "$n")" && show app-resume "$n"

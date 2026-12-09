@@ -1,0 +1,3 @@
+# /etc/cron.d/asmrd-watchdog — vigilancia de abuso: avisa o suspende cuentas que superan los umbrales de la última hora
+# (WATCHDOG, WATCHDOG_BOUNCES, WATCHDOG_REJECTS y ALERT_TO en /etc/asmrd/asmrd.conf)
+*/5 * * * * root /usr/local/sbin/asmrd-ctl watchdog >/dev/null

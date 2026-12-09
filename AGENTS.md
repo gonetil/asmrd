@@ -30,8 +30,8 @@ La guía canónica es [docs/instalacion.md](docs/instalacion.md) (servidor) o [d
   - postfwd (IP y límite por cuenta);
   - nftables (firewall generado);
   - fail2ban.
-- **Las cuentas y los dominios se administran solo con `mailgw-ctl`** (o el menú `mailgw`). Nunca edites a mano los archivos que ese programa genera: se pisan en el próximo cambio.
-- **Nombres:** el proyecto se llama ASMR / asmrd, pero los comandos y las rutas se llaman `mailgw` (`mailgw-ctl`, `/etc/mailgw`). Es intencional.
+- **Las cuentas y los dominios se administran solo con `asmrd-ctl`** (o el menú `asmrd`). Nunca edites a mano los archivos que ese programa genera: se pisan en el próximo cambio.
+- **Nombres:** el proyecto se llama ASMR. Los comandos y las rutas se llaman `asmrd` (`asmrd`, `asmrd-ctl`, `/etc/asmrd`). Si encontrás una instalación vieja con `/etc/mailgw`, es la versión anterior: se migra con `tools/migrate-from-mailgw.sh`.
 
 ## 2. Antes de preguntar: detectá lo que puedas
 
@@ -54,7 +54,7 @@ id; sudo -n true && echo "sudo sin contraseña OK"
 |---|---|
 | **El sistema no es Ubuntu 26.04** | El proyecto está probado ahí. En 24.04, Dovecot es 2.3 y `config/dovecot/dovecot.conf` (sintaxis 2.4) no funciona. No improvises una adaptación sin su acuerdo. |
 | **El puerto 25 saliente está bloqueado** | Muchos proveedores de nube lo bloquean y hay que pedir que lo habiliten. Sin eso el gateway no puede entregar nada. |
-| **Ya hay un servidor de correo en uso (Postfix con configuración propia, Exim)** | La instalación reescribe la configuración de Postfix. `tools/apply-config.sh` guarda una copia `.mailgw-orig`, pero confirmá antes de seguir. |
+| **Ya hay un servidor de correo en uso (Postfix con configuración propia, Exim)** | La instalación reescribe la configuración de Postfix. `tools/apply-config.sh` guarda una copia `.asmrd-orig`, pero confirmá antes de seguir. |
 | **No tenés root o `sudo`** | Hace falta para instalar. |
 
 ## 3. Qué preguntarle (todo junto, en un solo mensaje)
@@ -71,7 +71,7 @@ Hacé **una sola ronda de preguntas**, numeradas, explicando en pocas palabras p
 | 6 | **Idioma** de los mensajes del gateway y del resumen diario | `LANGUAGE` (`es` o `en`). | El idioma en que te habla |
 | 7 | **Primer dominio** desde el que se va a enviar (ej. `su-dominio.org`) y **quién maneja su DNS** | Para generar la clave DKIM y decirle exactamente qué registros cargar. | El dominio del nombre del gateway |
 | 8 | **Primera aplicación** (opcional ahora): tipo (Nextcloud, Moodle, WordPress, Drupal, CiviCRM, PeerTube, Zabbix u otra), **IP pública** del servidor de la aplicación, **dirección de remitente** que usa y envíos por hora | Para crear la cuenta. Si no la tiene clara, se agrega después con el menú. | Límite 200/h |
-| 9 | **A quién mandar el resumen diario** (opcional) | Cron de `mailgw-ctl report --send`. El remitente (`REPORT_FROM`) tiene que ser del dominio de la pregunta 7. | Sin resumen |
+| 9 | **A quién mandar el resumen diario** (opcional) | Cron de `asmrd-ctl report --send`. El remitente (`REPORT_FROM`) tiene que ser del dominio de la pregunta 7. | Sin resumen |
 | 9b | **A quién avisar si una cuenta parece abusar** y si, además de avisar, la cuenta se tiene que **suspender sola** | `ALERT_TO` y `WATCHDOG` (`notify` o `suspend`). Explicá que `suspend` frena un abuso enseguida pero puede cortar una aplicación legítima con muchos rebotes. | `notify`, avisos al mismo destinatario que el resumen |
 | 10 | **Buzón para reportes DMARC** (opcional) | `DMARC_RUA`, que sugiere el registro DMARC. | Vacío |
 | 11 | **Claves SSH públicas de quienes van a usar el menú** (opcional) | Van en `/home/mailadmin/.ssh/authorized_keys`, para el acceso `ssh mailadmin@GATEWAY`. | Ninguna (lo puede agregar después) |
@@ -94,17 +94,17 @@ Hacé **una sola ronda de preguntas**, numeradas, explicando en pocas palabras p
      echo "postfix postfix/mailname string NOMBRE_DEL_GATEWAY" | debconf-set-selections
      ```
    - **Paso 3 (certificado):** certbot usa el puerto 80. Si hay un servidor web escuchando ahí, no lo detengas sin preguntar: ofrecé usar `--webroot` con su carpeta o pararlo un momento.
-   - **Paso 4:** completá `/etc/mailgw/mailgw.conf` con las respuestas. No dejes valores de ejemplo (`example.org`, `192.0.2.10`).
+   - **Paso 4:** completá `/etc/asmrd/asmrd.conf` con las respuestas. No dejes valores de ejemplo (`example.org`, `192.0.2.10`).
    - **Paso 6 (SSH): no dejes a la persona sin acceso.** Ver §5 antes de recargar `ssh`.
-   - **Paso 7:** con `FIREWALL=nftables` (por defecto en servidor), `mailgw-ctl regen` aplica el firewall generado. Ver §5 si el servidor no es dedicado.
+   - **Paso 7:** con `FIREWALL=nftables` (por defecto en servidor), `asmrd-ctl regen` aplica el firewall generado. Ver §5 si el servidor no es dedicado.
    - **Paso 8 (fail2ban):** poné en `ignoreip` las redes de la pregunta 5.
    - **Paso 9:** el cron de vigilancia siempre. El del resumen, solo si respondió la pregunta 9: cambiá el destinatario en el archivo.
-3. **Primer dominio:** `mailgw-ctl domain-add DOMINIO`. La salida trae los registros DNS (DKIM, SPF y DMARC) que la persona tiene que cargar. **Vos no los podés cargar.**
+3. **Primer dominio:** `asmrd-ctl domain-add DOMINIO`. La salida trae los registros DNS (DKIM, SPF y DMARC) que la persona tiene que cargar. **Vos no los podés cargar.**
    - Pasáselos tal cual, en un bloque fácil de copiar, y explicale que los tiene que cargar quien administra el DNS de ese dominio.
-   - Después, `mailgw-ctl domain-check DOMINIO`. Si todavía no los cargó, **no esperes indefinidamente**: terminá el resto y dejalo como pendiente.
+   - Después, `asmrd-ctl domain-check DOMINIO`. Si todavía no los cargó, **no esperes indefinidamente**: terminá el resto y dejalo como pendiente.
 4. **Primera aplicación** (si respondió la pregunta 8):
    ```
-   mailgw-ctl app-add NOMBRE --type TIPO --ips IP --senders REMITENTE --limit N
+   asmrd-ctl app-add NOMBRE --type TIPO --ips IP --senders REMITENTE --limit N
    ```
    La salida trae **la contraseña, que se muestra una sola vez**, y la configuración para cargar en la aplicación. Mostrásela a la persona y pedile que la guarde. **No la escribas en ningún archivo, log ni commit.**
 
@@ -117,11 +117,11 @@ Hacé **una sola ronda de preguntas**, numeradas, explicando en pocas palabras p
 - **Firewall (riesgo de cortar otros servicios):**
   - El firewall generado tiene política *drop* y abre solo 22, 80 y 587 (más el 587 restringido a las IPs de las cuentas).
   - Si el servidor tiene otros servicios, hay dos opciones:
-    - abrir sus puertos con `FIREWALL_ALLOW` en `mailgw.conf`, por ejemplo `FIREWALL_ALLOW=443/0.0.0.0/0,10050/192.0.2.5` (`PUERTO/IP_O_RED`);
+    - abrir sus puertos con `FIREWALL_ALLOW` en `asmrd.conf`, por ejemplo `FIREWALL_ALLOW=443/0.0.0.0/0,10050/192.0.2.5` (`PUERTO/IP_O_RED`);
     - o poner `FIREWALL=none` y dejar el firewall a cargo de la persona. Aun así, Postfix rechaza al conectar las IPs que no son de una cuenta.
 
     Explicale las dos opciones y que elija ella.
-- **Contraseñas y claves:** nunca muestres ni copies a archivos el contenido de `/etc/opendkim/mailgw/keys/*.private` ni de `/etc/dovecot/mailgw/passwd`.
+- **Contraseñas y claves:** nunca muestres ni copies a archivos el contenido de `/etc/opendkim/asmrd/keys/*.private` ni de `/etc/dovecot/asmrd/passwd`.
 - **No toques** el DMARC de dominios existentes, por ejemplo para subirlo a `reject`: eso afecta todo el correo del dominio.
 - **No abras el puerto 25 al público** ni agregues redes enteras de internet a una cuenta. Las IPs de las cuentas pueden ser como máximo una /24.
 - **Si un paso falla**, mostrá el error, no sigas «a ver qué pasa» y consultá [docs/problemas-frecuentes.md](docs/problemas-frecuentes.md).
@@ -139,12 +139,12 @@ Todo esto tiene que dar bien:
 ```
 systemctl is-active postfix dovecot opendkim postfwd nftables fail2ban   # todos "active"
 ss -ltnp | grep -E ':(25|587|10040) '        # 25 y 10040 SOLO en 127.0.0.1; 587 en todas
-mailgw-ctl status                            # sin servicios caídos
-mailgw-ctl domain-check DOMINIO              # DKIM y SPF en ✅ (si la persona ya cargó el DNS)
+asmrd-ctl status                            # sin servicios caídos
+asmrd-ctl domain-check DOMINIO              # DKIM y SPF en ✅ (si la persona ya cargó el DNS)
 ```
 Si el DNS ya está cargado, mandá una prueba:
 ```
-mailgw-ctl test REMITENTE@DOMINIO una-cuenta-de-la-persona@gmail.com
+asmrd-ctl test REMITENTE@DOMINIO una-cuenta-de-la-persona@gmail.com
 ```
 Pedile a la persona que confirme que llegó y que, en «Mostrar original», SPF, DKIM y DMARC digan `PASS`.
 
@@ -158,7 +158,7 @@ Cuando termines, mandale un resumen corto, con este formato:
    - pedir el PTR al proveedor, si falta;
    - cargar la configuración en la aplicación (sin repetir la contraseña si ya se la mostraste).
 3. **Cómo administrarlo de ahora en adelante:**
-   - el menú: `ssh mailadmin@GATEWAY`, o `mailgw` como root;
+   - el menú: `ssh mailadmin@GATEWAY`, o `asmrd` como root;
    - un enlace a [docs/administracion.md](docs/administracion.md).
 4. **Qué no pudiste verificar**, por ejemplo la llegada del correo de prueba si el DNS todavía no está cargado.
 

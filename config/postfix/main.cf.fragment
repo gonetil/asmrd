@@ -1,6 +1,6 @@
 # Parámetros de /etc/postfix/main.cf para ASMR (asmrd).
 # Los aplica tools/apply-config.sh (servidor y Docker), reemplazando @GW_HOST@, @MYDOMAIN@, @TLS_CERT@ y @TLS_KEY@
-# con los valores de /etc/mailgw/mailgw.conf. A mano: postconf -e 'clave = valor' (uno por línea).
+# con los valores de /etc/asmrd/asmrd.conf. A mano: postconf -e 'clave = valor' (uno por línea).
 myhostname = @GW_HOST@
 mydomain = @MYDOMAIN@
 myorigin = $myhostname
@@ -28,27 +28,27 @@ smtpd_sasl_type = dovecot
 smtpd_sasl_path = private/auth
 smtpd_sasl_auth_enable = no
 
-# Remitentes por cuenta (tabla generada por mailgw-ctl)
-smtpd_sender_login_maps = hash:/etc/postfix/mailgw/sender_login
+# Remitentes por cuenta (tabla generada por asmrd-ctl)
+smtpd_sender_login_maps = hash:/etc/postfix/asmrd/sender_login
 
 # Firma DKIM. Si OpenDKIM no responde, el correo queda en espera: nunca sale sin firmar.
 smtpd_milters = unix:/run/opendkim/opendkim.sock
 non_smtpd_milters = $smtpd_milters
 milter_default_action = tempfail
 
-# Adjuntos rechazados por extensión (tabla generada por mailgw-ctl desde BLOCKED_EXTENSIONS)
-mime_header_checks = regexp:/etc/postfix/mailgw/mime_header_checks
+# Adjuntos rechazados por extensión (tabla generada por asmrd-ctl desde BLOCKED_EXTENSIONS)
+mime_header_checks = regexp:/etc/postfix/asmrd/mime_header_checks
 
-# Máximo de destinatarios por mensaje en el 587 (RCPT_PER_MESSAGE en mailgw.conf; por defecto 50)
-mailgw_recipient_limit = @RCPT_PER_MESSAGE@
+# Máximo de destinatarios por mensaje en el 587 (RCPT_PER_MESSAGE en asmrd.conf; por defecto 50)
+asmrd_recipient_limit = @RCPT_PER_MESSAGE@
 
 # Agregar Message-ID/Date si la aplicación no los manda (p. ej. Zabbix)
 local_header_rewrite_clients = permit_inet_interfaces, permit_sasl_authenticated
 
 # Restricciones del puerto 587 (se usan desde master.cf).
-# Las conexiones solo se aceptan desde las IPs de las cuentas (clients.cidr, generado por mailgw-ctl).
+# Las conexiones solo se aceptan desde las IPs de las cuentas (clients.cidr, generado por asmrd-ctl).
 # Se evalúa al conectar, antes de AUTH (smtpd_delay_reject=no en master.cf): sirve con o sin firewall.
-mailgw_client_restrictions = check_client_access cidr:/etc/postfix/mailgw/clients.cidr, reject
-mailgw_sender_restrictions = reject_non_fqdn_sender, reject_sender_login_mismatch
-mailgw_relay_restrictions = permit_sasl_authenticated, reject
-mailgw_recipient_restrictions = reject_non_fqdn_recipient, check_sasl_access hash:/etc/postfix/mailgw/sasl_access, check_policy_service inet:127.0.0.1:10040, permit_sasl_authenticated, reject
+asmrd_client_restrictions = check_client_access cidr:/etc/postfix/asmrd/clients.cidr, reject
+asmrd_sender_restrictions = reject_non_fqdn_sender, reject_sender_login_mismatch
+asmrd_relay_restrictions = permit_sasl_authenticated, reject
+asmrd_recipient_restrictions = reject_non_fqdn_recipient, check_sasl_access hash:/etc/postfix/asmrd/sasl_access, check_policy_service inet:127.0.0.1:10040, permit_sasl_authenticated, reject

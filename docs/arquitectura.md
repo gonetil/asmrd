@@ -11,8 +11,8 @@
 | **nftables** | Firewall (solo en la instalación en servidor). Lo genera el asistente: 22, 80 (certbot), 587 solo para las IPs de las cuentas y los puertos extra de `FIREWALL_ALLOW` (por ejemplo, un agente de monitoreo). |
 | **fail2ban** | Bloquea IPs con fallas repetidas de SSH. |
 | **certbot** | Certificado del nombre público, en modo standalone por el puerto 80. |
-| **mailgw-ctl** | Backend del asistente. Es la única forma de modificar cuentas y dominios. |
-| **mailgw** | Menú para el usuario `mailadmin`. Llama a `sudo mailgw-ctl`. |
+| **asmrd-ctl** | Backend del asistente. Es la única forma de modificar cuentas y dominios. |
+| **asmrd** | Menú para el usuario `mailadmin`. Llama a `sudo asmrd-ctl`. |
 
 ## Recorrido de un correo
 
@@ -32,28 +32,28 @@
 ## Estado y configuración generada
 
 **Fuente de verdad:**
-- `/etc/mailgw/apps/NOMBRE.json`: tipo, IPs, remitentes, límite, estado, descripción, hash de la contraseña y fechas.
-- `/etc/mailgw/dominios/DOMINIO.json`: dominio y selector DKIM.
-- `/etc/mailgw/mailgw.conf`: datos de la instalación (nombre, IP, etc.).
+- `/etc/asmrd/apps/NOMBRE.json`: tipo, IPs, remitentes, límite, estado, descripción, hash de la contraseña y fechas.
+- `/etc/asmrd/domains/DOMINIO.json`: dominio y selector DKIM.
+- `/etc/asmrd/asmrd.conf`: datos de la instalación (nombre, IP, etc.).
 
 **Generados por `gen_all()` en cada cambio** (no se editan a mano):
 
 | Archivo | Contenido |
 |---|---|
-| `/etc/dovecot/mailgw/passwd` | usuario:hash |
-| `/etc/postfix/mailgw/sender_login` | remitente → cuentas |
-| `/etc/postfix/mailgw/sasl_access` | cuentas suspendidas |
-| `/etc/postfix/mailgw/clients.cidr` | IPs que pueden conectarse al 587 |
-| `/etc/postfix/mailgw/mime_header_checks` | Extensiones de adjuntos rechazadas |
+| `/etc/dovecot/asmrd/passwd` | usuario:hash |
+| `/etc/postfix/asmrd/sender_login` | remitente → cuentas |
+| `/etc/postfix/asmrd/sasl_access` | cuentas suspendidas |
+| `/etc/postfix/asmrd/clients.cidr` | IPs que pueden conectarse al 587 |
+| `/etc/postfix/asmrd/mime_header_checks` | Extensiones de adjuntos rechazadas |
 | `/etc/postfix/postfwd.cf` | reglas por cuenta |
-| `/etc/opendkim/mailgw/{KeyTable,SigningTable}` | firma |
+| `/etc/opendkim/asmrd/{KeyTable,SigningTable}` | firma |
 | `/etc/nftables.conf` | firewall (solo con `FIREWALL=nftables`) |
 
 Cada archivo se escribe de forma atómica. Además, se valida antes de aplicar: `postfwd -C`, `opendkim -n` y `nft -c`.
 
 ## Vigilancia
 
-`mailgw-ctl watchdog` corre cada 5 minutos por cron (`/etc/cron.d/mailgw-watchdog`).
+`asmrd-ctl watchdog` corre cada 5 minutos por cron (`/etc/cron.d/asmrd-watchdog`).
 - Si una cuenta acumula en la última hora `WATCHDOG_BOUNCES` rebotes o `WATCHDOG_REJECTS` rechazos del gateway (IP, remitente, límite, adjuntos), actúa según `WATCHDOG`:
   - `notify` (por defecto): manda un aviso a `ALERT_TO`, como máximo uno cada 6 horas por cuenta;
   - `suspend`: además suspende la cuenta;

@@ -12,11 +12,11 @@ Los textos de los rechazos dependen del idioma configurado. Acá figuran en cast
 | `553 Sender address rejected: not owned by user X` | El remitente no está permitido para esa cuenta | Corregir el remitente en la aplicación, o `app-edit --senders`. Ojo: muchas aplicaciones usan un `noreply@` distinto del remitente principal |
 | `554 IP no autorizada para esta cuenta` | Credenciales correctas usadas desde otra IP | Si es legítimo, `app-edit --ips`. Si no, **`app-passwd` ya**: la contraseña se filtró |
 | `554 Cuenta suspendida` | La cuenta está suspendida | `app-resume` |
-| `554 Cuenta sin configuracion en el gateway` | Hay usuario en Dovecot pero no reglas en postfwd (estado incoherente) | `mailgw-ctl regen` |
+| `554 Cuenta sin configuracion en el gateway` | Hay usuario en Dovecot pero no reglas en postfwd (estado incoherente) | `asmrd-ctl regen` |
 | `450 Limite de envios por hora superado` | La cuenta superó su límite | Revisar con `log`. Si es legítimo, `app-edit --limit`; si es spam, suspender |
 | `550 Attachment type not allowed in the mail gateway: ARCHIVO` | El adjunto tiene una extensión bloqueada | Mandarlo de otra forma (por ejemplo, un enlace de Nextcloud) o, si es legítimo, sacar la extensión de `BLOCKED_EXTENSIONS` |
 | `452 too many recipients` | Más destinatarios por mensaje que `RCPT_PER_MESSAGE` | Normal: la aplicación reenvía el resto. Si molesta, subir `RCPT_PER_MESSAGE` |
-| La cuenta pasó a «suspendida» sola | La vigilancia (`WATCHDOG=suspend`) detectó muchos rebotes o rechazos | `mailgw-ctl log CUENTA` y `mailgw-ctl audit`. Si era legítimo, `app-resume` |
+| La cuenta pasó a «suspendida» sola | La vigilancia (`WATCHDOG=suspend`) detectó muchos rebotes o rechazos | `asmrd-ctl log CUENTA` y `asmrd-ctl audit`. Si era legítimo, `app-resume` |
 | `451 Server configuration problem` | postfwd no responde | `systemctl restart postfwd` |
 | Correos demorados con error de milter | OpenDKIM caído | `systemctl restart opendkim` y después `postqueue -f` |
 | Llega a spam con SPF, DKIM y DMARC en `pass` | Reputación de la IP o del remitente, o contenido | Revisar listas negras y esperar a que la IP gane reputación |
@@ -24,7 +24,7 @@ Los textos de los rechazos dependen del idioma configurado. Acá figuran en cast
 ## Del lado del servidor
 
 - **`postfwd -C` sale con código 1 aunque la configuración esté bien.** Por eso se valida contando las reglas que muestra.
-- **nftables:** después de cambiar `/etc/nftables.conf` hay que hacer `nft -f`. `mailgw-ctl` ya lo hace.
+- **nftables:** después de cambiar `/etc/nftables.conf` hay que hacer `nft -f`. `asmrd-ctl` ya lo hace.
 - **Un registro DNS recién cargado aparece como ausente.** El resolver local puede tener en caché la respuesta anterior. `domain-check` consulta a los autoritativos y avisa si el registro ya está publicado pero otros todavía no lo ven.
 - **Dovecot 2.4** cambió mucho la sintaxis respecto de 2.3: las guías viejas no sirven tal cual.
 - **Aplicaciones que no mandan Message-ID** (por ejemplo, Zabbix): Postfix lo agrega gracias a `local_header_rewrite_clients = ... permit_sasl_authenticated`. Sin Message-ID, los correos suelen ir a spam.

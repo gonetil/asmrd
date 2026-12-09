@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: GPL-3.0-or-later
-# mailgw-zabbix — mail gateway metrics for the Zabbix agent
+# asmrd-zabbix — mail gateway metrics for the Zabbix agent
 #   stats       JSON for the last hour: sent, deferred, bounced, rejected, authfail
 #   cert        days left on the certificate presented on port 587
 #   rbl         JSON (from cache) with the blocklists the IP is on: {"listed": N, "lists": [...]}
@@ -8,7 +8,7 @@
 # Output is meant for Zabbix: it is not translated.
 import datetime, json, os, re, smtplib, socket, ssl, subprocess, sys
 
-CONF = "/etc/mailgw/mailgw.conf"
+CONF = "/etc/asmrd/asmrd.conf"
 
 
 def _read_conf(path=CONF):
@@ -28,7 +28,7 @@ def _read_conf(path=CONF):
 _C = _read_conf()
 GW_HOST, GW_IP = _C.get("GW_HOST", ""), _C.get("GW_IP", "")
 MAIL_LOG = "/var/log/mail.log"
-CACHE = "/var/lib/mailgw-zabbix/rbl.json"
+CACHE = "/var/lib/asmrd/rbl.json"
 # Spamhaus does not answer queries coming through public resolvers or many hosting providers' resolvers:
 # it is not included by default (zen.spamhaus.org can be added if the server's resolver is allowed).
 RBLS = ["b.barracudacentral.org", "bl.spamcop.net", "dnsbl-1.uceprotect.net",
@@ -111,4 +111,4 @@ def rbl():
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"stats": stats, "cert": cert, "rbl": rbl, "rbl-update": rbl_update}.get(cmd, lambda: sys.exit("usage: mailgw-zabbix stats|cert|rbl|rbl-update"))()
+    {"stats": stats, "cert": cert, "rbl": rbl, "rbl-update": rbl_update}.get(cmd, lambda: sys.exit("usage: asmrd-zabbix stats|cert|rbl|rbl-update"))()

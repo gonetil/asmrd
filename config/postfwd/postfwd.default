@@ -1,5 +1,5 @@
 # /etc/default/postfwd — política por cuenta (IP permitida y límite por hora).
-# /etc/postfix/postfwd.cf lo genera mailgw-ctl.
+# /etc/postfix/postfwd.cf lo genera asmrd-ctl.
 STARTUP=1
 CONF=/etc/postfix/postfwd.cf
 INET=127.0.0.1

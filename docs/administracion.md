@@ -9,7 +9,7 @@ ssh mailadmin@relay.example.org
 ```
 - Entra directo al menú, sin consola.
 - Solo funciona con clave SSH: las claves autorizadas van en `/home/mailadmin/.ssh/authorized_keys`.
-- Como root, el mismo menú se abre con `mailgw`.
+- Como root, el mismo menú se abre con `asmrd`.
 
 Opciones del menú:
 - agregar un dominio, ver los registros DNS que faltan y verificarlos;
@@ -22,26 +22,26 @@ Opciones del menú:
 ## Línea de comandos (root)
 
 ```
-mailgw-ctl domain-add DOMINIO          # genera la clave DKIM y muestra qué cargar en el DNS
-mailgw-ctl domain-dns DOMINIO [--all] # registros que faltan (--all: incluye el DKIM ya publicado)
-mailgw-ctl domain-check DOMINIO        # ✅/❌ DKIM, SPF, DMARC
-mailgw-ctl domain-list
-mailgw-ctl domain-del DOMINIO          # solo si ninguna cuenta lo usa
+asmrd-ctl domain-add DOMINIO          # genera la clave DKIM y muestra qué cargar en el DNS
+asmrd-ctl domain-dns DOMINIO [--all] # registros que faltan (--all: incluye el DKIM ya publicado)
+asmrd-ctl domain-check DOMINIO        # ✅/❌ DKIM, SPF, DMARC
+asmrd-ctl domain-list
+asmrd-ctl domain-del DOMINIO          # solo si ninguna cuenta lo usa
 
-mailgw-ctl app-add NOMBRE --type TIPO --ips IP[,IP] --senders dir@dominio[,@dominio] [--limit 200] [--description "..."]
-mailgw-ctl app-list | app-show NOMBRE
-mailgw-ctl app-suspend NOMBRE | app-resume NOMBRE
-mailgw-ctl app-passwd NOMBRE           # contraseña nueva; la anterior deja de valer en el acto
-mailgw-ctl app-edit NOMBRE [--ips ...] [--senders ...] [--limit N] [--description ...]
-mailgw-ctl app-del NOMBRE
+asmrd-ctl app-add NOMBRE --type TIPO --ips IP[,IP] --senders dir@dominio[,@dominio] [--limit 200] [--description "..."]
+asmrd-ctl app-list | app-show NOMBRE
+asmrd-ctl app-suspend NOMBRE | app-resume NOMBRE
+asmrd-ctl app-passwd NOMBRE           # contraseña nueva; la anterior deja de valer en el acto
+asmrd-ctl app-edit NOMBRE [--ips ...] [--senders ...] [--limit N] [--description ...]
+asmrd-ctl app-del NOMBRE
 
-mailgw-ctl status                      # cola + enviados/demorados/rebotados/rechazados de las últimas 24 h por cuenta
-mailgw-ctl log [NOMBRE] [--lines N]   # movimientos de las últimas 48 h
-mailgw-ctl report [--day AAAA-MM-DD] [--send a@x,b@y]   # resumen de un día (por defecto, ayer en UTC)
-mailgw-ctl test REMITENTE DESTINO      # envío de prueba desde el propio gateway
-mailgw-ctl audit [--lines N]          # historial de cambios
-mailgw-ctl regen                       # regenera y aplica toda la configuración
-mailgw-ctl watchdog [--dry-run]        # vigilancia de abuso (la corre cron cada 5 minutos)
+asmrd-ctl status                      # cola + enviados/demorados/rebotados/rechazados de las últimas 24 h por cuenta
+asmrd-ctl log [NOMBRE] [--lines N]   # movimientos de las últimas 48 h
+asmrd-ctl report [--day AAAA-MM-DD] [--send a@x,b@y]   # resumen de un día (por defecto, ayer en UTC)
+asmrd-ctl test REMITENTE DESTINO      # envío de prueba desde el propio gateway
+asmrd-ctl audit [--lines N]          # historial de cambios
+asmrd-ctl regen                       # regenera y aplica toda la configuración
+asmrd-ctl watchdog [--dry-run]        # vigilancia de abuso (la corre cron cada 5 minutos)
 ```
 
 - Las opciones en castellano de versiones anteriores (`--tipo`, `--remitentes`, `--limite`, `--descripcion`, `--dia`, `--enviar`, `--lineas`, `--todos`) se siguen aceptando.
@@ -55,7 +55,7 @@ mailgw-ctl watchdog [--dry-run]        # vigilancia de abuso (la corre cron cada
 
 ## Protección contra abuso
 
-En `/etc/mailgw/mailgw.conf` (después de cambiar algo, `mailgw-ctl regen`; para `RCPT_PER_MESSAGE`, además `tools/apply-config.sh`):
+En `/etc/asmrd/asmrd.conf` (después de cambiar algo, `asmrd-ctl regen`; para `RCPT_PER_MESSAGE`, además `tools/apply-config.sh`):
 
 | Opción | Para qué | Por defecto |
 |---|---|---|
@@ -66,8 +66,8 @@ En `/etc/mailgw/mailgw.conf` (después de cambiar algo, `mailgw-ctl regen`; para
 | `ALERT_TO` | Quién recibe los avisos de la vigilancia | Nadie (solo queda en el historial) |
 
 Si la vigilancia suspendió una cuenta:
-1. revisar qué pasó con `mailgw-ctl log CUENTA`;
-2. si era legítimo (por ejemplo, una lista con muchas direcciones viejas), reactivarla con `mailgw-ctl app-resume CUENTA` y, si hace falta, subir los umbrales.
+1. revisar qué pasó con `asmrd-ctl log CUENTA`;
+2. si era legítimo (por ejemplo, una lista con muchas direcciones viejas), reactivarla con `asmrd-ctl app-resume CUENTA` y, si hace falta, subir los umbrales.
 
 El filtro de adjuntos mira el nombre del archivo, no su contenido. No detecta un ejecutable dentro de un `.zip`: para eso hace falta un antivirus, que está previsto en una fase siguiente.
 
@@ -77,32 +77,32 @@ El filtro de adjuntos mira el nombre del archivo, no su contenido. No detecta un
 2. `app-add` con la IP pública del servidor de la aplicación y el remitente exacto que usa.
 3. Cargar en la aplicación los datos que muestra. **El usuario SMTP es el nombre de la cuenta**, no una dirección de correo.
 4. Hacer un envío de prueba desde la aplicación.
-5. Verificar con `mailgw-ctl log NOMBRE` que salió con `status=sent`. En el correo recibido, SPF, DKIM y DMARC tienen que estar en `pass`.
+5. Verificar con `asmrd-ctl log NOMBRE` que salió con `status=sent`. En el correo recibido, SPF, DKIM y DMARC tienen que estar en `pass`.
 
 ## Archivos
 
 | Qué | Dónde |
 |---|---|
-| Backend | `/usr/local/sbin/mailgw-ctl` |
-| Menú | `/usr/local/bin/mailgw` |
-| Configuración de la instalación | `/etc/mailgw/mailgw.conf` |
-| Estado | `/etc/mailgw/apps/*.json`, `/etc/mailgw/dominios/*.json` (0600) |
-| Claves DKIM | `/etc/opendkim/mailgw/keys/DOMINIO.SELECTOR.{private,txt}`. El selector es `mgwAAAAMM` |
-| Backups del estado | `/var/backups/mailgw/estado-*.tgz`. Se hace uno antes de cada cambio y se guardan los últimos 60 |
-| Historial | `/var/log/mailgw/audit.log`: quién, qué y cuándo, sin contraseñas |
+| Backend | `/usr/local/sbin/asmrd-ctl` |
+| Menú | `/usr/local/bin/asmrd` |
+| Configuración de la instalación | `/etc/asmrd/asmrd.conf` |
+| Estado | `/etc/asmrd/apps/*.json`, `/etc/asmrd/domains/*.json` (0600) |
+| Claves DKIM | `/etc/opendkim/asmrd/keys/DOMINIO.SELECTOR.{private,txt}`. El selector es `mgwAAAAMM` |
+| Backups del estado | `/var/backups/asmrd/state-*.tgz`. Se hace uno antes de cada cambio y se guardan los últimos 60 |
+| Historial | `/var/log/asmrd/audit.log`: quién, qué y cuándo, sin contraseñas |
 | Log de correo | `/var/log/mail.log` |
 
 ## Backups y restauración
 
 ```
-tar -xzf /var/backups/mailgw/estado-AAAAMMDD-HHMMSS.tgz -C /
-mailgw-ctl regen
+tar -xzf /var/backups/asmrd/state-AAAAMMDD-HHMMSS.tgz -C /
+asmrd-ctl regen
 ```
-El backup incluye `/etc/mailgw`, el `passwd` de Dovecot y las claves DKIM.
+El backup incluye `/etc/asmrd`, el `passwd` de Dovecot y las claves DKIM.
 
 **Las claves DKIM son lo único que no se puede regenerar** sin volver a tocar el DNS de cada dominio. Conviene incluir el servidor en un backup externo.
 
-Si un comando falla a mitad de camino, `mailgw-ctl` restaura el estado anterior y regenera solo.
+Si un comando falla a mitad de camino, `asmrd-ctl` restaura el estado anterior y regenera solo.
 
 ## Cola de correo
 

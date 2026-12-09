@@ -1,0 +1,2 @@
+# /etc/cron.d/asmrd-zabbix (complemento opcional de Zabbix) — consulta de listas negras (caché en /var/lib/asmrd/rbl.json)
+*/30 * * * * root /usr/local/bin/asmrd-zabbix rbl-update

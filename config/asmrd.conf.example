@@ -1,4 +1,4 @@
-# /etc/mailgw/mailgw.conf — datos propios de esta instalación de mailgw
+# /etc/asmrd/asmrd.conf — datos propios de esta instalación de ASMR
 # Formato CLAVE=valor (se lee desde Python y desde bash). Sin comentarios al final de la línea.
 
 # Idioma de la interfaz, los mensajes y el resumen diario: en (inglés) o es (castellano).
@@ -27,14 +27,14 @@ FIREWALL_ALLOW=
 #BLOCKED_EXTENSIONS=exe,com,scr,pif,bat,cmd,cpl,msi,msp,vbs,vbe,js,jse,wsf,wsh,hta,ps1,jar,lnk,reg,iso,img,vhd,vhdx,docm,dotm,xlsm,xltm,xlam,pptm,potm,ppam
 # Máximo de destinatarios por mensaje (los demás reciben "452 too many recipients" y la aplicación reintenta).
 #RCPT_PER_MESSAGE=50
-# Vigilancia cada 5 minutos (cron mailgw-watchdog): off, notify (solo avisa) o suspend (avisa y suspende la cuenta)
+# Vigilancia cada 5 minutos (cron asmrd-watchdog): off, notify (solo avisa) o suspend (avisa y suspende la cuenta)
 # cuando una cuenta supera, en la última hora, WATCHDOG_BOUNCES rebotes o WATCHDOG_REJECTS rechazos del gateway.
 WATCHDOG=notify
 #WATCHDOG_BOUNCES=50
 #WATCHDOG_REJECTS=30
 # Quién recibe los avisos de la vigilancia (separados por coma).
 ALERT_TO=admin@example.org
-# Solo Docker: destinatarios del resumen diario (en servidor se configuran en /etc/cron.d/mailgw-resumen).
+# Solo Docker: destinatarios del resumen diario (en servidor se configuran en /etc/cron.d/asmrd-report).
 #REPORT_TO=admin@example.org
 
 # --- Opcionales (normalmente no hace falta tocarlos) ---
@@ -43,7 +43,7 @@ ALERT_TO=admin@example.org
 #TLS_KEY=/etc/letsencrypt/live/relay.example.org/privkey.pem
 # Dominio de Postfix (por defecto, GW_HOST sin la primera parte).
 #MYDOMAIN=example.org
-# Firewall generado por mailgw-ctl: nftables (por defecto en servidor) o none (por defecto en Docker).
+# Firewall generado por asmrd-ctl: nftables (por defecto en servidor) o none (por defecto en Docker).
 #FIREWALL=nftables
 # Cómo se recargan los servicios: systemd o supervisor (Docker). Se detecta solo.
 #SERVICE_MANAGER=systemd

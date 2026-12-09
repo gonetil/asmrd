@@ -1,4 +1,4 @@
-# /etc/fail2ban/jail.d/mailgw.local
+# /etc/fail2ban/jail.d/asmrd.local
 # En ignoreip, agregar las redes desde las que administrás (para no bloquearte a vos mismo).
 [DEFAULT]
 backend = systemd

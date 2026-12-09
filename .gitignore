@@ -4,6 +4,7 @@
 *.key
 *.pem
 /etc/
+state-*.tgz
 estado-*.tgz
 *.bak-*
 __pycache__/

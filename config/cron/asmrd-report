@@ -1,0 +1,2 @@
+# /etc/cron.d/asmrd-report — resumen diario del día anterior (UTC). Destinatarios separados por coma.
+0 7 * * * root /usr/local/sbin/asmrd-ctl report --send admin@example.org >/dev/null

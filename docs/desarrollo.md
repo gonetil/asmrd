@@ -1,10 +1,10 @@
 # Desarrollo
 
-## Mapa de `mailgw-ctl`
+## Mapa de `asmrd-ctl`
 
 | Parte | Para qué |
 |---|---|
-| `_read_conf()`, `GW_HOST`, `GW_IP`, `REPORT_FROM`, `DMARC_RUA`, `LANGUAGE`, `FIREWALL`, `FIREWALL_ALLOW`, `SERVICE_MANAGER` | Datos de la instalación, leídos de `/etc/mailgw/mailgw.conf` |
+| `_read_conf()`, `GW_HOST`, `GW_IP`, `REPORT_FROM`, `DMARC_RUA`, `LANGUAGE`, `FIREWALL`, `FIREWALL_ALLOW`, `SERVICE_MANAGER` | Datos de la instalación, leídos de `/etc/asmrd/asmrd.conf` |
 | Constantes de rutas | Al principio del archivo |
 | `TYPES`, `config_text()` | Tipos de aplicación y el texto de configuración que se muestra para cada uno |
 | `v_name`, `v_domain`, `v_ips`, `v_from`, `v_limit`, `v_type` | Validación de todas las entradas |
@@ -21,10 +21,10 @@
   - en Python, con `_("...")`. Para insertar datos se usan marcadores con nombre y `.format()`, por ejemplo `_("Account {name} created.").format(name=n)`; no se usan f-strings dentro de `_()`, porque `xgettext` no las extrae;
   - en el menú de bash, con `t "..."`. Si lleva datos, `t` funciona como `printf`, por ejemplo `t "Add the domain %s?" "$d"`.
 - **Archivos:**
-  - `po/mailgw.pot`: la plantilla con todos los textos;
+  - `po/asmrd.pot`: la plantilla con todos los textos;
   - `po/LANG.po`: un archivo por idioma (hoy `es.po`).
-- **El idioma activo** es `LANGUAGE` en `/etc/mailgw/mailgw.conf`. Si falta una traducción, se muestra el texto en inglés.
-- **El menú no usa el `gettext` de bash**, porque ignora `LANGUAGE` cuando el locale del sistema es `C`. Al arrancar, le pide el catálogo activo a `mailgw-ctl i18n`.
+- **El idioma activo** es `LANGUAGE` en `/etc/asmrd/asmrd.conf`. Si falta una traducción, se muestra el texto en inglés.
+- **El menú no usa el `gettext` de bash**, porque ignora `LANGUAGE` cuando el locale del sistema es `C`. Al arrancar, le pide el catálogo activo a `asmrd-ctl i18n`.
 - **Los textos que van a las aplicaciones** (las respuestas SMTP de rechazo) tienen que ser ASCII, sin acentos. En el `.pot` están marcados con un comentario `TRANSLATORS`.
 
 | Tarea | Comando |
@@ -38,26 +38,26 @@
 
 ## Agregar un tipo de aplicación
 
-1. Sumarlo a `TYPES` en `mailgw-ctl`.
+1. Sumarlo a `TYPES` en `asmrd-ctl`.
 2. Agregar su `elif` en `config_text()`.
-3. Agregarlo al menú de tipos en `add_app()` de `src/mailgw`.
+3. Agregarlo al menú de tipos en `add_app()` de `src/asmrd`.
 4. `tools/i18n.sh pot && tools/i18n.sh update` y traducir los textos nuevos.
 
 ## Antes de instalar un cambio
 
 ```
-python3 -I -m py_compile src/mailgw-ctl
-bash -n src/mailgw
+python3 -I -m py_compile src/asmrd-ctl
+bash -n src/asmrd
 tools/i18n.sh pot && tools/i18n.sh update && tools/i18n.sh check
 ```
 
 En el servidor:
 - hacer backup del programa instalado antes de reemplazarlo;
-- después, correr `mailgw-ctl app-list` y `mailgw-ctl domain-check DOMINIO`.
+- después, correr `asmrd-ctl app-list` y `asmrd-ctl domain-check DOMINIO`.
 
 ## Convenciones
 
-- `mailgw-ctl` corre siempre como root y **valida toda entrada**: el menú solo pasa argumentos.
+- `asmrd-ctl` corre siempre como root y **valida toda entrada**: el menú solo pasa argumentos.
 - **Nada sensible en el historial ni en la salida:**
   - la contraseña se muestra una vez y nunca se registra;
   - los JSON guardan solo el hash.

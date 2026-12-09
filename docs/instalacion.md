@@ -66,35 +66,35 @@ certbot renew --dry-run
 
 ### 4. Configuración de la instalación
 ```
-install -d -m 700 /etc/mailgw
-install -m 644 config/mailgw.conf.example /etc/mailgw/mailgw.conf
-editor /etc/mailgw/mailgw.conf        # LANGUAGE, GW_HOST, GW_IP, REPORT_FROM, DMARC_RUA
+install -d -m 700 /etc/asmrd
+install -m 644 config/asmrd.conf.example /etc/asmrd/asmrd.conf
+editor /etc/asmrd/asmrd.conf        # LANGUAGE, GW_HOST, GW_IP, REPORT_FROM, DMARC_RUA
 ```
 
 ### 5. Configuración de Postfix, Dovecot, OpenDKIM y postfwd
 ```
 tools/apply-config.sh
 ```
-Es el mismo script que usa la imagen de Docker. Aplica los archivos de `config/` con los valores de `mailgw.conf`:
+Es el mismo script que usa la imagen de Docker. Aplica los archivos de `config/` con los valores de `asmrd.conf`:
 - crea los directorios y las tablas vacías;
 - aplica `config/postfix/main.cf.fragment` (reemplazando `@GW_HOST@`, `@MYDOMAIN@`, `@TLS_CERT@` y `@TLS_KEY@`) y `config/postfix/master.cf.fragment`, y desactiva el `smtp inet` original;
 - instala `config/dovecot/dovecot.conf`, agrega `config/opendkim/opendkim.conf.fragment` a `/etc/opendkim.conf` y copia `config/postfwd/postfwd.default`;
 - valida con `postfix check`, `doveconf -n` y `opendkim -n`.
 
-La primera vez guarda una copia de cada archivo original con la extensión `.mailgw-orig`. Se puede volver a correr cuando cambie algo en `config/`.
+La primera vez guarda una copia de cada archivo original con la extensión `.asmrd-orig`. Se puede volver a correr cuando cambie algo en `config/`.
 
 ### 6. Programas, traducciones y acceso de administración
 ```
-install -m 750 src/mailgw-ctl /usr/local/sbin/
-install -m 755 src/mailgw /usr/local/bin/
+install -m 750 src/asmrd-ctl /usr/local/sbin/
+install -m 755 src/asmrd /usr/local/bin/
 tools/i18n.sh install          # compila po/*.po en /usr/local/share/locale
-cp config/logrotate/mailgw /etc/logrotate.d/
+cp config/logrotate/asmrd /etc/logrotate.d/
 
 useradd -m -s /bin/bash -c "Administrador del gateway de correo" mailadmin && passwd -l mailadmin
 install -d -m 700 -o mailadmin -g mailadmin /home/mailadmin/.ssh
 install -m 600 -o mailadmin -g mailadmin /dev/null /home/mailadmin/.ssh/authorized_keys
-install -m 440 config/sudoers/mailgw /etc/sudoers.d/mailgw && visudo -cf /etc/sudoers.d/mailgw
-cp config/ssh/50-mailgw.conf config/ssh/10-endurecimiento.conf /etc/ssh/sshd_config.d/
+install -m 440 config/sudoers/asmrd /etc/sudoers.d/asmrd && visudo -cf /etc/sudoers.d/asmrd
+cp config/ssh/50-asmrd.conf config/ssh/10-endurecimiento.conf /etc/ssh/sshd_config.d/
 sshd -t && systemctl reload ssh
 ```
 Antes de recargar SSH, cargá tu clave pública en `/root/.ssh/authorized_keys`: el endurecimiento desactiva las contraseñas.
@@ -103,31 +103,31 @@ Antes de recargar SSH, cargá tu clave pública en `/root/.ssh/authorized_keys`:
 ```
 sed -i 's/^STARTUP=.*/STARTUP=1/' /etc/default/postfwd
 systemctl enable --now postfwd nftables
-mailgw-ctl regen          # genera passwd, tablas, postfwd.cf y nftables.conf, y los aplica
+asmrd-ctl regen          # genera passwd, tablas, postfwd.cf y nftables.conf, y los aplica
 systemctl restart dovecot opendkim postfix
 ```
 
 ### 8. fail2ban
 ```
-cp config/fail2ban/mailgw.local /etc/fail2ban/jail.d/   # agregar tus redes de administración en ignoreip
+cp config/fail2ban/asmrd.local /etc/fail2ban/jail.d/   # agregar tus redes de administración en ignoreip
 fail2ban-client -t && systemctl enable --now fail2ban && systemctl restart fail2ban
 ```
 
 ### 9. Resumen diario y vigilancia
 ```
-cp config/cron/mailgw-watchdog /etc/cron.d/    # vigilancia de abuso cada 5 minutos (WATCHDOG y ALERT_TO en mailgw.conf)
-cp config/cron/mailgw-resumen /etc/cron.d/     # opcional: resumen diario (cambiar el destinatario)
+cp config/cron/asmrd-watchdog /etc/cron.d/    # vigilancia de abuso cada 5 minutos (WATCHDOG y ALERT_TO en asmrd.conf)
+cp config/cron/asmrd-report /etc/cron.d/     # opcional: resumen diario (cambiar el destinatario)
 ```
 Monitoreo: ver [monitoreo.md](monitoreo.md). Para Zabbix hay un complemento opcional en `contrib/zabbix/`.
 
 ## Primer dominio y primera aplicación
 
 ```
-mailgw-ctl domain-add example.org        # genera la clave DKIM y muestra los registros DNS
-mailgw-ctl domain-check example.org      # repetir hasta que DKIM y SPF estén en ✅
-mailgw-ctl app-add nextcloud-ejemplo --type nextcloud --ips 203.0.113.20 \
+asmrd-ctl domain-add example.org        # genera la clave DKIM y muestra los registros DNS
+asmrd-ctl domain-check example.org      # repetir hasta que DKIM y SPF estén en ✅
+asmrd-ctl app-add nextcloud-ejemplo --type nextcloud --ips 203.0.113.20 \
     --senders nextcloud@example.org --limit 200
-mailgw-ctl test relay@example.org tu-cuenta@gmail.com
+asmrd-ctl test relay@example.org tu-cuenta@gmail.com
 ```
 En el correo recibido, «Mostrar original» tiene que mostrar SPF, DKIM y DMARC en `PASS`.
 
@@ -142,3 +142,34 @@ Pruebas con swaks desde una IP autorizada (no envían nada, cortan en RCPT):
 ```
 swaks --quit-after RCPT -s relay.example.org -p 587 -tls -a PLAIN -au CUENTA -ap CONTRASEÑA -f remitente@example.org --to postmaster@example.org
 ```
+
+## Migrar desde mailgw
+
+Hasta diciembre de 2026, el asistente se llamaba *mailgw*: comandos `mailgw` y `mailgw-ctl` y rutas `/etc/mailgw`, `/etc/postfix/mailgw`, etc. Para pasar una instalación así a asmrd:
+
+```
+git clone https://github.com/gonetil/asmrd /opt/asmrd     # o actualizar la copia existente
+cd /opt/asmrd
+tools/i18n.sh compile                                      # si el servidor tiene gettext; si no, se usa build/ si existe
+tools/migrate-from-mailgw.sh
+```
+
+El script:
+- hace un backup de todo lo que toca (`/root/asmrd-migration-backup-*.tgz`);
+- mueve el estado a `/etc/asmrd` y convierte los JSON al esquema nuevo (en inglés);
+- conserva las mismas claves DKIM, así que no hay que tocar ningún DNS, y las mismas contraseñas;
+- mueve el cron, el `sudoers`, el `ForceCommand` de SSH, el `logrotate`, fail2ban y, si está, el complemento de Zabbix. En ese caso conserva también las claves viejas `mailgw.*`, para que la plantilla ya importada y su historial sigan funcionando;
+- deja alias con los nombres viejos (`mailgw`, `mailgw-ctl`, `mailgw-zabbix`);
+- no borra nada: renombra los directorios viejos a `*.migrated-FECHA`. Borralos cuando confirmes que todo funciona.
+
+Los backups de estado anteriores quedan en `/var/backups/asmrd/legacy-mailgw/`, con las rutas viejas: no se restauran con el procedimiento normal.
+
+Si la migración falla a mitad de camino, se puede volver atrás con el backup:
+
+```
+tar -xzpf /root/asmrd-migration-backup-FECHA.tgz -C /
+rm -rf /etc/asmrd
+```
+
+Después hay que reiniciar Postfix, Dovecot, OpenDKIM y postfwd. Lo más seguro es tener además un snapshot del servidor.
+

@@ -11,36 +11,36 @@ zabbix_export:
       groups:
         - name: Templates/Applications
       items:
-        - uuid: 8079806079024688bcba69c3895f296a
+        - uuid: 511855f20636460081298d892a640771
           name: 'Correo: mensajes en cola'
-          key: 'mailgw.queue'
+          key: 'asmrd.queue'
           delay: 1m
           history: 30d
           triggers:
             - uuid: 4e85d722402c4c159a3f62704803eb66
-              expression: 'min(/Template ASMR/mailgw.queue,15m)>50'
+              expression: 'min(/Template ASMR/asmrd.queue,15m)>50'
               name: 'Gateway de correo: más de 50 mensajes en cola hace 15 min'
               priority: WARNING
-              description: 'La cola no se vacía: destinos que rechazan o demoran. Revisar con mailgw-ctl status.'
+              description: 'La cola no se vacía: destinos que rechazan o demoran. Revisar con asmrd-ctl status.'
             - uuid: 97e464cd60b840e0868fdb642e988c45
-              expression: 'min(/Template ASMR/mailgw.queue,15m)>300'
+              expression: 'min(/Template ASMR/asmrd.queue,15m)>300'
               name: 'Gateway de correo: más de 300 mensajes en cola'
               priority: HIGH
-              description: 'Posible envío masivo o problema de entrega grave. Revisar mailgw-ctl status y suspender la cuenta si es spam.'
+              description: 'Posible envío masivo o problema de entrega grave. Revisar asmrd-ctl status y suspender la cuenta si es spam.'
             - uuid: 6f40b94ca17b4b2d8cf0957b0bba95ac
-              expression: 'nodata(/Template ASMR/mailgw.queue,15m)=1'
+              expression: 'nodata(/Template ASMR/asmrd.queue,15m)=1'
               name: 'Gateway de correo: sin datos del agente hace 15 min'
               priority: AVERAGE
-        - uuid: 200176d22e354c6fb163cc99485fbc18
+        - uuid: ab364ba06b7a440d93182fb4ae5363ef
           name: 'Correo: estadísticas de la última hora (JSON)'
-          key: 'mailgw.stats'
+          key: 'asmrd.stats'
           delay: 5m
           history: 1d
           trends: '0'
           value_type: TEXT
-        - uuid: 41b3f4f124994874b4f4de1288ba00d6
+        - uuid: 6820660962ed4010a200a88b4e974fd5
           name: 'Correo: enviados (última hora)'
-          key: 'mailgw.sent'
+          key: 'asmrd.sent'
           type: DEPENDENT
           delay: '0'
           history: 30d
@@ -49,10 +49,10 @@ zabbix_export:
               parameters:
                 - $.sent
           master_item:
-            key: mailgw.stats
-        - uuid: 4b73eac49c2c40b487fa52662d16c3c5
+            key: asmrd.stats
+        - uuid: d2302b9b35004ba69c6bd47ba19ac217
           name: 'Correo: demorados (última hora)'
-          key: 'mailgw.deferred'
+          key: 'asmrd.deferred'
           type: DEPENDENT
           delay: '0'
           history: 30d
@@ -61,16 +61,16 @@ zabbix_export:
               parameters:
                 - $.deferred
           master_item:
-            key: mailgw.stats
+            key: asmrd.stats
           triggers:
             - uuid: f727b862d7774df09cf4cf66dee6ec9c
-              expression: 'last(/Template ASMR/mailgw.deferred)>30'
+              expression: 'last(/Template ASMR/asmrd.deferred)>30'
               name: 'Gateway de correo: más de 30 demorados en la última hora'
               priority: WARNING
               description: 'Muchos envíos demorados: un destino rechaza temporalmente (¿lista negra? ¿límite del destino?).'
-        - uuid: 3714dcf76ebd495ba7e76f7490cdf9ff
+        - uuid: e1f5021da968457d803da4a6ca5a9fb3
           name: 'Correo: rebotados (última hora)'
-          key: 'mailgw.bounced'
+          key: 'asmrd.bounced'
           type: DEPENDENT
           delay: '0'
           history: 30d
@@ -79,16 +79,16 @@ zabbix_export:
               parameters:
                 - $.bounced
           master_item:
-            key: mailgw.stats
+            key: asmrd.stats
           triggers:
             - uuid: ddc291adb9844ded87b29305c70f16de
-              expression: 'last(/Template ASMR/mailgw.bounced)>30'
+              expression: 'last(/Template ASMR/asmrd.bounced)>30'
               name: 'Gateway de correo: más de 30 rebotados en la última hora'
               priority: WARNING
-              description: 'Muchos rebotes: direcciones inexistentes o rechazo por reputación. Revisar mailgw-ctl log.'
-        - uuid: 8f49e5d07dea4f248f08588e68bb9418
+              description: 'Muchos rebotes: direcciones inexistentes o rechazo por reputación. Revisar asmrd-ctl log.'
+        - uuid: a4d2a23977364af488c000c348b605ad
           name: 'Correo: rechazados por el gateway (última hora)'
-          key: 'mailgw.rejected'
+          key: 'asmrd.rejected'
           type: DEPENDENT
           delay: '0'
           history: 30d
@@ -97,16 +97,16 @@ zabbix_export:
               parameters:
                 - $.rejected
           master_item:
-            key: mailgw.stats
+            key: asmrd.stats
           triggers:
             - uuid: b1b03da08161429aa9ff1a4403e7fb31
-              expression: 'last(/Template ASMR/mailgw.rejected)>20'
+              expression: 'last(/Template ASMR/asmrd.rejected)>20'
               name: 'Gateway de correo: más de 20 rechazados por el gateway en la última hora'
               priority: WARNING
-              description: 'Una aplicación está mal configurada (remitente, IP) o una cuenta comprometida intenta enviar. Revisar mailgw-ctl status.'
-        - uuid: 8eb8d1fbbf9649e4928f6209c687d7a6
+              description: 'Una aplicación está mal configurada (remitente, IP) o una cuenta comprometida intenta enviar. Revisar asmrd-ctl status.'
+        - uuid: 500ccac247204321b18c3f4edfc3aae5
           name: 'Correo: fallas de autenticación (última hora)'
-          key: 'mailgw.authfail'
+          key: 'asmrd.authfail'
           type: DEPENDENT
           delay: '0'
           history: 30d
@@ -115,39 +115,39 @@ zabbix_export:
               parameters:
                 - $.authfail
           master_item:
-            key: mailgw.stats
+            key: asmrd.stats
           triggers:
             - uuid: 2ad25a082709419e9b6ce81a16aaa249
-              expression: 'last(/Template ASMR/mailgw.authfail)>10'
+              expression: 'last(/Template ASMR/asmrd.authfail)>10'
               name: 'Gateway de correo: más de 10 fallas de autenticación en la última hora'
               priority: WARNING
               description: 'Contraseña vieja en alguna aplicación o intento de adivinar contraseñas.'
-        - uuid: ffd9d3829d93481f8c7e3182b750c35b
+        - uuid: 019c0b1d4cc546a6a647654f7abc8774
           name: 'Correo: días hasta el vencimiento del certificado'
-          key: 'mailgw.cert.days'
+          key: 'asmrd.cert.days'
           delay: 6h
           history: 30d
           units: d
           triggers:
             - uuid: fa272f06726746ffbc2ebff650099c80
-              expression: 'last(/Template ASMR/mailgw.cert.days)<15'
+              expression: 'last(/Template ASMR/asmrd.cert.days)<15'
               name: 'Gateway de correo: el certificado vence en menos de 15 días'
               priority: WARNING
               description: 'certbot no está renovando. Probar certbot renew --dry-run (necesita el puerto 80).'
             - uuid: 577cf513bf4547dd8c0540722ed702a8
-              expression: 'last(/Template ASMR/mailgw.cert.days)<5'
+              expression: 'last(/Template ASMR/asmrd.cert.days)<5'
               name: 'Gateway de correo: el certificado vence en menos de 5 días'
               priority: HIGH
-        - uuid: ab7fbb2db0b34a02ae740849c515601f
+        - uuid: d129b4f25bcc4eaba36d6811c306e836
           name: 'Correo: listas negras (JSON)'
-          key: 'mailgw.rbl'
+          key: 'asmrd.rbl'
           delay: 30m
           history: 7d
           trends: '0'
           value_type: TEXT
-        - uuid: da87e663175a4e2ca1ad16904be583ed
+        - uuid: 0a47df61aefb43f4a7011abe3482d596
           name: 'Correo: listas negras donde figura la IP'
-          key: 'mailgw.rbl.listed'
+          key: 'asmrd.rbl.listed'
           type: DEPENDENT
           delay: '0'
           history: 30d
@@ -156,15 +156,15 @@ zabbix_export:
               parameters:
                 - $.listed
           master_item:
-            key: mailgw.rbl
+            key: asmrd.rbl
           triggers:
             - uuid: c4ed75e811e94272be621fc8bd678272
-              expression: 'last(/Template ASMR/mailgw.rbl.listed)>0'
+              expression: 'last(/Template ASMR/asmrd.rbl.listed)>0'
               name: 'Gateway de correo: la IP del gateway está en una lista negra'
               priority: HIGH
               description: 'Ver qué lista en el último valor de «Correo: listas negras (JSON)» y pedir la baja. Revisar si alguna cuenta mandó spam.'
             - uuid: b55ab49d7e2a42a898e92925866f9380
-              expression: 'last(/Template ASMR/mailgw.rbl.listed)<0'
+              expression: 'last(/Template ASMR/asmrd.rbl.listed)<0'
               name: 'Gateway de correo: no se pudo verificar listas negras'
               priority: INFO
         - uuid: ee173ce3e7b1497eb3147b09a39a3000
