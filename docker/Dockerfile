@@ -18,7 +18,7 @@ RUN echo "postfix postfix/main_mailer_type select Internet Site" | debconf-set-s
       postfix dovecot-core opendkim opendkim-tools postfwd \
       python3 python3-spf python3-dnspython whiptail \
       rsyslog logrotate supervisor cron ca-certificates openssl \
-      pflogsumm swaks rspamd \
+      pflogsumm swaks rspamd unbound unbound-anchor \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=i18n /out/locale /usr/local/share/locale

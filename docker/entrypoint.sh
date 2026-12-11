@@ -33,6 +33,14 @@ install -m 644 /opt/asmrd/cron/* /etc/cron.d/
 RT=$(val REPORT_TO)
 if [ -n "$RT" ]; then sed -i "s/--send [^ ]*/--send $RT/" /etc/cron.d/asmrd-report; else rm -f /etc/cron.d/asmrd-report; fi
 
+# Local resolver (unbound): only started if LOCAL_RESOLVER=yes
+if [ "$(val LOCAL_RESOLVER)" = yes ]; then
+  install -d -o unbound -g unbound /run/unbound
+  export UNBOUND_AUTOSTART=true
+else
+  export UNBOUND_AUTOSTART=false
+fi
+
 # Spam filter (Rspamd): only started if SPAM_FILTER is monitor or enforce
 case "$(val SPAM_FILTER)" in
   monitor|enforce) install -d -o _rspamd -g _rspamd /run/rspamd /var/log/rspamd /var/lib/rspamd; export RSPAMD_AUTOSTART=true ;;

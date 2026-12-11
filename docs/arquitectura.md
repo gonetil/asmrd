@@ -9,6 +9,7 @@
 | **postfwd** | Servicio de políticas en 127.0.0.1:10040. Por cuenta, verifica la IP de origen y el límite por hora. Si una cuenta autenticada no tiene reglas, se rechaza. |
 | **OpenDKIM** | Firma con una clave por dominio (KeyTable y SigningTable generados). |
 | **Rspamd** (opcional) | Filtro de spam sobre el correo del 587, como milter (127.0.0.1:11332). Modo `monitor` (solo puntúa) o `enforce` (rechaza). Sin Redis. Si no responde, el correo pasa sin escanear. |
+| **unbound** (opcional) | Resolver DNS propio en 127.0.0.1, solo para Rspamd y el control de listas negras (`LOCAL_RESOLVER=yes`). Sin él, Spamhaus y SURBL no responden. |
 | **nftables** | Firewall (solo en la instalación en servidor). Lo genera el asistente: 22, 80 (certbot), 587 solo para las IPs de las cuentas y los puertos extra de `FIREWALL_ALLOW` (por ejemplo, un agente de monitoreo). |
 | **fail2ban** | Bloquea IPs con fallas repetidas de SSH. |
 | **certbot** | Certificado del nombre público, en modo standalone por el puerto 80. |

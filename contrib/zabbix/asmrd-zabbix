@@ -27,10 +27,11 @@ def _read_conf(path=CONF):
 
 _C = _read_conf()
 GW_HOST, GW_IP = _C.get("GW_HOST", ""), _C.get("GW_IP", "")
+LOCAL_RESOLVER = (_C.get("LOCAL_RESOLVER", "no") or "no").lower() == "yes"
 MAIL_LOG = "/var/log/mail.log"
 CACHE = "/var/lib/asmrd/rbl.json"
 # Spamhaus does not answer queries coming through public resolvers or many hosting providers' resolvers:
-# it is not included by default (zen.spamhaus.org can be added if the server's resolver is allowed).
+# zen.spamhaus.org is only checked with LOCAL_RESOLVER=yes (unbound on 127.0.0.1, see config/unbound/).
 RBLS = ["b.barracudacentral.org", "bl.spamcop.net", "dnsbl-1.uceprotect.net",
         "psbl.surriel.com", "bl.mailspike.net", "ix.dnsbl.manitu.net"]
 RE_LINE = re.compile(r"^(\S+) \S+ postfix/([\w/-]+)\[\d+\]: (.*)$")
@@ -81,9 +82,11 @@ def cert():
 def rbl_update():
     rev = ".".join(reversed(GW_IP.split(".")))
     listed = []
-    for bl in RBLS:
+    lists = RBLS + (["zen.spamhaus.org"] if LOCAL_RESOLVER else [])
+    server = ["@127.0.0.1"] if LOCAL_RESOLVER else []
+    for bl in lists:
         try:
-            r = subprocess.run(["dig", "+short", "+time=3", "+tries=1", f"{rev}.{bl}", "A"],
+            r = subprocess.run(["dig"] + server + ["+short", "+time=3", "+tries=1", f"{rev}.{bl}", "A"],
                                capture_output=True, text=True, timeout=10).stdout.split()
         except subprocess.TimeoutExpired:
             continue
@@ -92,7 +95,7 @@ def rbl_update():
     os.makedirs(os.path.dirname(CACHE), exist_ok=True)
     tmp = CACHE + ".tmp"
     with open(tmp, "w") as f:
-        json.dump({"listed": len(listed), "lists": listed, "checked": len(RBLS),
+        json.dump({"listed": len(listed), "lists": listed, "checked": len(lists),
                    "updated": datetime.datetime.now().astimezone().isoformat(timespec="seconds")}, f)
     os.chmod(tmp, 0o644)
     os.replace(tmp, CACHE)

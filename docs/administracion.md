@@ -65,6 +65,7 @@ En `/etc/asmrd/asmrd.conf` (después de cambiar algo, `asmrd-ctl regen`; para `R
 | `WATCHDOG_BOUNCES`, `WATCHDOG_REJECTS` | Umbrales por cuenta en la última hora | 50 y 30 |
 | `ALERT_TO` | Quién recibe los avisos de la vigilancia | Nadie (solo queda en el historial) |
 | `SPAM_FILTER`, `SPAM_REJECT_SCORE`, `SPAM_WARN_SCORE` | Filtro de spam (ver abajo) | `off`, 15 y 6 |
+| `LOCAL_RESOLVER` | Resolver DNS propio (unbound) para el filtro y las listas negras | `no` |
 
 ### Filtro de spam (opcional)
 
@@ -93,7 +94,14 @@ Qué hay que saber:
 - **Si Rspamd no responde, el correo pasa sin escanear.** El filtro nunca frena el envío.
 - **Para probar el filtro:** mandar un mensaje con el texto GTUBE (`XJS*C4JDBQADN1.NSBN3*2IDNEN*GTUBE-STANDARD-ANTI-UBE-TEST-EMAIL*C.34X`). Rspamd lo rechaza siempre, también en modo `monitor`.
 - **Memoria:** suma entre 150 y 200 MB.
-- **Resolver DNS:** las listas de dominios y URLs (Spamhaus DBL, SURBL) no responden a resolvers públicos. Con uno de esos, esas reglas fallan (aparecen como `DBL_FAIL`) y el filtro detecta menos. Para aprovecharlas hace falta un resolver propio, por ejemplo `unbound` en el mismo servidor.
+- **Resolver DNS propio (recomendado):** las listas de reputación de dominios y URLs (Spamhaus DBL, SURBL), que son la señal más útil contra el spam saliente, no responden a resolvers públicos ni a los de muchos proveedores de hosting. Sin un resolver propio, esas reglas fallan (aparecen como `DBL_FAIL`) y el filtro detecta mucho menos. Para activarlo:
+  ```
+  apt-get -y install unbound unbound-anchor
+  tools/apply-config.sh            # instala /etc/unbound/unbound.conf.d/asmrd.conf (solo escucha en 127.0.0.1)
+  editor /etc/asmrd/asmrd.conf     # LOCAL_RESOLVER=yes
+  asmrd-ctl regen
+  ```
+  unbound ocupa unos 20 a 30 MB y solo lo usan Rspamd y el control de listas negras. **No cambia el resolver del sistema.** El uso gratuito de estas listas tiene límites de volumen, muy por encima de lo que maneja un gateway como este.
 
 Si la vigilancia suspendió una cuenta:
 1. revisar qué pasó con `asmrd-ctl log CUENTA`;

@@ -75,4 +75,4 @@ python3 contrib/zabbix/build-template.py --lang es > contrib/zabbix/template-asm
 ```
 Los UUID son deterministas y no dependen del idioma. Si se reimporta una plantilla, aunque sea en otro idioma, actualiza la existente en lugar de duplicarla.
 
-**Spamhaus** no está entre las listas consultadas: no responde a las consultas que llegan desde resolvers públicos ni desde los de muchos proveedores de hosting. Si tu resolver lo permite, se puede agregar `zen.spamhaus.org` a `RBLS` en `asmrd-zabbix`.
+**Spamhaus ZEN** solo se consulta con `LOCAL_RESOLVER=yes` (unbound en el gateway; ver docs/administracion.md). Sin resolver propio, Spamhaus no responde a las consultas que llegan desde resolvers públicos ni desde los de muchos proveedores de hosting.

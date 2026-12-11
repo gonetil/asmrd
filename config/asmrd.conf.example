@@ -126,6 +126,14 @@ ALERT_TO=admin@example.org
 #SPAM_WARN_SCORE=6
 
 
+# LOCAL_RESOLVER — resolver DNS propio (unbound en 127.0.0.1) para Rspamd y para el control de listas negras: yes o no.
+# Sin él, las listas de reputación de dominios y URLs (Spamhaus DBL, SURBL) no responden a los resolvers públicos
+# o de muchos proveedores de hosting, y el filtro detecta mucho menos. No cambia el resolver del sistema.
+# Requiere unbound instalado (apt install unbound unbound-anchor y después tools/apply-config.sh).
+# Por defecto: no [ctl]
+#LOCAL_RESOLVER=no
+
+
 # ===== Avanzado (normalmente no hace falta tocarlo) =====
 
 # SERVICE_MANAGER — cómo se recargan los servicios: systemd (servidor) o supervisor (imagen Docker).
