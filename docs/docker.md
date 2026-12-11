@@ -72,6 +72,8 @@ En cada arranque, el contenedor:
 
 Por eso no hace falta guardar nada más.
 
+El filtro de spam (Rspamd) viene en la imagen y arranca si `SPAM_FILTER` es `monitor` o `enforce`.
+
 La vigilancia de abuso ya viene en el cron del contenedor (avisos a `ALERT_TO`). El resumen diario se activa poniendo los destinatarios en `REPORT_TO` en `asmrd.conf`.
 
 ## Diferencias con la instalación en servidor

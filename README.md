@@ -24,7 +24,8 @@ En lugar de que cada servidor de aplicación mande correo por su cuenta (sin DKI
 - **Protección contra abuso:**
   - rechazo de adjuntos peligrosos (ejecutables, scripts, documentos con macros…);
   - tope de destinatarios por mensaje;
-  - una vigilancia que, si una cuenta acumula rebotes o rechazos en una hora, avisa o la suspende sola.
+  - una vigilancia que, si una cuenta acumula rebotes o rechazos en una hora, avisa o la suspende sola;
+  - un filtro de spam opcional (Rspamd), en modo observación o rechazando los mensajes con puntaje alto.
 - **Resumen diario** por correo: estado, envíos por cuenta, rebotes, rechazos, motivos y vencimiento del certificado.
 - **Complemento opcional para Zabbix** ([`contrib/zabbix/`](contrib/zabbix/README.md)): una plantilla lista para importar, con su script de métricas.
 

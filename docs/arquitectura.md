@@ -8,6 +8,7 @@
 | **Dovecot** (solo `auth`) | Autentica las cuentas con un `passwd-file` propio (BLF-CRYPT). Sin IMAP/POP y sin PAM. |
 | **postfwd** | Servicio de políticas en 127.0.0.1:10040. Por cuenta, verifica la IP de origen y el límite por hora. Si una cuenta autenticada no tiene reglas, se rechaza. |
 | **OpenDKIM** | Firma con una clave por dominio (KeyTable y SigningTable generados). |
+| **Rspamd** (opcional) | Filtro de spam sobre el correo del 587, como milter (127.0.0.1:11332). Modo `monitor` (solo puntúa) o `enforce` (rechaza). Sin Redis. Si no responde, el correo pasa sin escanear. |
 | **nftables** | Firewall (solo en la instalación en servidor). Lo genera el asistente: 22, 80 (certbot), 587 solo para las IPs de las cuentas y los puertos extra de `FIREWALL_ALLOW` (por ejemplo, un agente de monitoreo). |
 | **fail2ban** | Bloquea IPs con fallas repetidas de SSH. |
 | **certbot** | Certificado del nombre público, en modo standalone por el puerto 80. |
@@ -26,8 +27,9 @@
 6. **postfwd:** si la IP no corresponde a *esa* cuenta, responde `554`; si superó el límite por hora, `450`. postfwd se consulta en cada `RCPT TO`, así que **el límite cuenta destinatarios**: un mensaje a 10 personas consume 10.
    - Además, más de `RCPT_PER_MESSAGE` destinatarios en un mismo mensaje reciben `452` (la aplicación los reenvía en otro mensaje).
 7. **Adjuntos:** si un adjunto tiene una extensión bloqueada (`BLOCKED_EXTENSIONS`), Postfix rechaza el mensaje con `550` (`mime_header_checks`).
-8. **OpenDKIM** firma. Si no responde, `milter_default_action = tempfail` deja el correo en espera.
-9. Entrega directa al MX del destino.
+8. **Rspamd** (si `SPAM_FILTER` no es `off`): puntúa el mensaje. En `enforce`, si llega a `SPAM_REJECT_SCORE`, lo rechaza con `554`.
+9. **OpenDKIM** firma. Si no responde, `milter_default_action = tempfail` deja el correo en espera.
+10. Entrega directa al MX del destino.
 
 ## Estado y configuración generada
 

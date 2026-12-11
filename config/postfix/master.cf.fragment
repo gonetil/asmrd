@@ -18,3 +18,4 @@ submission inet n       -       n       -       -       smtpd
   -o smtpd_relay_restrictions=$asmrd_relay_restrictions
   -o smtpd_recipient_restrictions=$asmrd_recipient_restrictions
   -o milter_macro_daemon_name=ORIGINATING
+  -o smtpd_milters=$asmrd_submission_milters

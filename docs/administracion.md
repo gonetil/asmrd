@@ -64,6 +64,36 @@ En `/etc/asmrd/asmrd.conf` (después de cambiar algo, `asmrd-ctl regen`; para `R
 | `WATCHDOG` | Vigilancia: `off`, `notify` (avisa) o `suspend` (avisa y suspende) | `notify` |
 | `WATCHDOG_BOUNCES`, `WATCHDOG_REJECTS` | Umbrales por cuenta en la última hora | 50 y 30 |
 | `ALERT_TO` | Quién recibe los avisos de la vigilancia | Nadie (solo queda en el historial) |
+| `SPAM_FILTER`, `SPAM_REJECT_SCORE`, `SPAM_WARN_SCORE` | Filtro de spam (ver abajo) | `off`, 15 y 6 |
+
+### Filtro de spam (opcional)
+
+Rspamd analiza el contenido de lo que mandan las aplicaciones. Se activa con `SPAM_FILTER` en `asmrd.conf`:
+
+| Modo | Qué hace |
+|---|---|
+| `off` (por defecto) | Sin filtro |
+| `monitor` | Puntúa cada mensaje y lo registra, sin rechazar nada. Recomendado las primeras semanas, para ver cómo puntúa el correo real de cada aplicación |
+| `enforce` | Rechaza con `554 Spam message rejected` los mensajes con puntaje igual o mayor a `SPAM_REJECT_SCORE` (15) |
+
+Para activarlo en un servidor:
+```
+apt-get -y install rspamd
+tools/apply-config.sh            # instala la configuración de ASMR en /etc/rspamd/local.d/
+editor /etc/asmrd/asmrd.conf     # SPAM_FILTER=monitor
+asmrd-ctl regen
+```
+
+Qué hay que saber:
+- **Qué se ve:**
+  - `asmrd-ctl status` y el resumen diario muestran, por cuenta, los mensajes escaneados, los sospechosos (puntaje ≥ `SPAM_WARN_SCORE`) y los rechazados, o los que se rechazarían en modo `monitor`;
+  - el resumen incluye además las reglas que más se activaron;
+  - los rechazos de `enforce` cuentan para la vigilancia.
+- **Privacidad:** el log de Rspamd (`/var/log/rspamd/rspamd.log`) guarda la cuenta, el remitente, el puntaje y las reglas, pero no el asunto ni los destinatarios. No se agregan cabeceras a los correos.
+- **Si Rspamd no responde, el correo pasa sin escanear.** El filtro nunca frena el envío.
+- **Para probar el filtro:** mandar un mensaje con el texto GTUBE (`XJS*C4JDBQADN1.NSBN3*2IDNEN*GTUBE-STANDARD-ANTI-UBE-TEST-EMAIL*C.34X`). Rspamd lo rechaza siempre, también en modo `monitor`.
+- **Memoria:** suma entre 150 y 200 MB.
+- **Resolver DNS:** las listas de dominios y URLs (Spamhaus DBL, SURBL) no responden a resolvers públicos. Con uno de esos, esas reglas fallan (aparecen como `DBL_FAIL`) y el filtro detecta menos. Para aprovecharlas hace falta un resolver propio, por ejemplo `unbound` en el mismo servidor.
 
 Si la vigilancia suspendió una cuenta:
 1. revisar qué pasó con `asmrd-ctl log CUENTA`;

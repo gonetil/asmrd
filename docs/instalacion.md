@@ -36,6 +36,7 @@ Guía manual para Ubuntu 26.04 LTS (también aplica a 24.04, salvo la sintaxis d
 | `swaks` | Pruebas (opcional) |
 | `fail2ban`, `python3-systemd` | Protección de SSH |
 | `unattended-upgrades` | Parches de seguridad automáticos |
+| `rspamd` | Filtro de spam (opcional, ver [administracion.md](administracion.md#filtro-de-spam-opcional)) |
 | `gettext` | Compilar las traducciones (`msgfmt`); se puede desinstalar después |
 
 ## Pasos

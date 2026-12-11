@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: asmrd\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-09 22:22+0000\n"
+"POT-Creation-Date: 2026-12-11 00:33+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,159 +17,174 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/asmrd-ctl:79
+#: src/asmrd-ctl:86
 msgid "active"
 msgstr ""
 
-#: src/asmrd-ctl:79
+#: src/asmrd-ctl:86
 msgid "suspended"
 msgstr ""
 
-#: src/asmrd-ctl:121
+#: src/asmrd-ctl:132
 #, python-brace-format
 msgid "failed: {cmd}"
 msgstr ""
 
-#: src/asmrd-ctl:205
+#: src/asmrd-ctl:216
 msgid ""
 "Invalid name: 3 to 31 characters, lowercase letters, digits and hyphens, "
 "starting with a letter (e.g. nextcloud-example)."
 msgstr ""
 
-#: src/asmrd-ctl:212
+#: src/asmrd-ctl:223
 msgid "Invalid domain: {domain!r}"
 msgstr ""
 
-#: src/asmrd-ctl:224
+#: src/asmrd-ctl:235
 msgid "Invalid IP or network: {value!r}"
 msgstr ""
 
-#: src/asmrd-ctl:226
+#: src/asmrd-ctl:237
 #, python-brace-format
 msgid "Only IPv4 for now: {value}"
 msgstr ""
 
-#: src/asmrd-ctl:228
+#: src/asmrd-ctl:239
 #, python-brace-format
 msgid "Network too large ({value}): /24 at most."
 msgstr ""
 
-#: src/asmrd-ctl:230
+#: src/asmrd-ctl:241
 #, python-brace-format
 msgid "{value} is not allowed."
 msgstr ""
 
-#: src/asmrd-ctl:233
+#: src/asmrd-ctl:244
 msgid "At least one IP is required."
 msgstr ""
 
-#: src/asmrd-ctl:247
+#: src/asmrd-ctl:258
 msgid "Invalid sender: {value!r} (use address@domain or @domain)"
 msgstr ""
 
-#: src/asmrd-ctl:250
+#: src/asmrd-ctl:261
 msgid "Invalid sender: {value!r}"
 msgstr ""
 
-#: src/asmrd-ctl:254
+#: src/asmrd-ctl:265
 #, python-brace-format
 msgid "The domain {domain} is not loaded in the gateway. First: Add a domain."
 msgstr ""
 
-#: src/asmrd-ctl:257
+#: src/asmrd-ctl:268
 msgid "At least one sender is required."
 msgstr ""
 
-#: src/asmrd-ctl:265
+#: src/asmrd-ctl:276
 msgid "The limit must be a number (recipients per hour)."
 msgstr ""
 
-#: src/asmrd-ctl:267
+#: src/asmrd-ctl:278
 msgid "The limit must be between 1 and 20000 recipients per hour."
 msgstr ""
 
-#: src/asmrd-ctl:275
+#: src/asmrd-ctl:286
 #, python-brace-format
 msgid "Invalid type. Options: {options}"
 msgstr ""
 
 #. TRANSLATORS: SMTP reply text sent to applications: ASCII only (no accents).
-#: src/asmrd-ctl:296
+#: src/asmrd-ctl:307
 msgid "Account suspended in the mail gateway"
 msgstr ""
 
 #. TRANSLATORS: SMTP reply text sent to applications: ASCII only (no accents).
-#: src/asmrd-ctl:304
+#: src/asmrd-ctl:315
 msgid "Hourly sending limit exceeded for this account"
 msgstr ""
 
 #. TRANSLATORS: SMTP reply text sent to applications: ASCII only (no accents).
-#: src/asmrd-ctl:306
+#: src/asmrd-ctl:317
 msgid "IP not authorized for this account"
 msgstr ""
 
 #. TRANSLATORS: SMTP reply text sent to applications: ASCII only (no accents).
-#: src/asmrd-ctl:308
+#: src/asmrd-ctl:319
 msgid "Account without configuration in the gateway"
 msgstr ""
 
-#: src/asmrd-ctl:322
+#: src/asmrd-ctl:333
 msgid "postfwd rejected the generated configuration:"
 msgstr ""
 
-#: src/asmrd-ctl:352
+#: src/asmrd-ctl:363
 msgid ""
 "Invalid FIREWALL_ALLOW in {conf}: {value!r} (use PORT/IP, e.g. "
 "10050/192.0.2.5)"
 msgstr ""
 
+#: src/asmrd-ctl:372
+msgid "Invalid SPAM_FILTER in {conf}: {value!r} (use off, monitor or enforce)"
+msgstr ""
+
 #: src/asmrd-ctl:375
+#, python-brace-format
+msgid ""
+"SPAM_FILTER={mode} but Rspamd is not installed (apt install rspamd, then "
+"tools/apply-config.sh)."
+msgstr ""
+
+#: src/asmrd-ctl:379
+msgid "SPAM_REJECT_SCORE and SPAM_WARN_SCORE must be numbers."
+msgstr ""
+
+#: src/asmrd-ctl:408
 msgid "Invalid extension in BLOCKED_EXTENSIONS: {value!r}"
 msgstr ""
 
 #. TRANSLATORS: SMTP reply text sent to applications: ASCII only (no accents). $2 is the file name.
-#: src/asmrd-ctl:377
+#: src/asmrd-ctl:410
 msgid "Attachment type not allowed in the mail gateway: $2"
 msgstr ""
 
-#: src/asmrd-ctl:480
+#: src/asmrd-ctl:513
 msgid ""
 "(It is published; some servers still have the old answer cached and may take "
 "up to an hour to see it. No need to load it again.)"
 msgstr ""
 
-#: src/asmrd-ctl:481
+#: src/asmrd-ctl:514
 msgid "Key correctly published."
 msgstr ""
 
-#: src/asmrd-ctl:483
+#: src/asmrd-ctl:516
 msgid "replace the existing record with this one"
 msgstr ""
 
-#: src/asmrd-ctl:484
+#: src/asmrd-ctl:517
 #, python-brace-format
 msgid ""
 "The record {name} exists but the key does not match (was it cut when "
 "copying?). It must be replaced with the full value."
 msgstr ""
 
-#: src/asmrd-ctl:486 src/asmrd-ctl:500 src/asmrd-ctl:513
+#: src/asmrd-ctl:519 src/asmrd-ctl:533 src/asmrd-ctl:546
 msgid "create"
 msgstr ""
 
-#: src/asmrd-ctl:487
+#: src/asmrd-ctl:520
 #, python-brace-format
 msgid ""
 "The record {name} is not published. If it was loaded a while ago, wait a few "
 "minutes and check again before asking for it to be loaded again."
 msgstr ""
 
-#: src/asmrd-ctl:494
+#: src/asmrd-ctl:527
 #, python-brace-format
 msgid "The SPF of {domain} authorizes the gateway ({ip})."
 msgstr ""
 
-#: src/asmrd-ctl:498
+#: src/asmrd-ctl:531
 #, python-brace-format
 msgid ""
 "{domain} has {n} SPF records and there must be only one. They have to be "
@@ -177,28 +192,28 @@ msgid ""
 "this."
 msgstr ""
 
-#: src/asmrd-ctl:501
+#: src/asmrd-ctl:534
 #, python-brace-format
 msgid "{domain} has no SPF. The record below has to be created."
 msgstr ""
 
-#: src/asmrd-ctl:504
+#: src/asmrd-ctl:537
 msgid "REPLACE the current SPF (do not create another one)"
 msgstr ""
 
-#: src/asmrd-ctl:505
+#: src/asmrd-ctl:538
 #, python-brace-format
 msgid ""
 "The SPF of {domain} does not authorize the gateway (result: {result}). "
 "Current: {current}"
 msgstr ""
 
-#: src/asmrd-ctl:513
+#: src/asmrd-ctl:546
 #, python-brace-format
 msgid "{domain} has no DMARC (recommended, not mandatory)."
 msgstr ""
 
-#: src/asmrd-ctl:523
+#: src/asmrd-ctl:556
 #, python-brace-format
 msgid ""
 "Server: {host}\n"
@@ -211,15 +226,15 @@ msgid ""
 "Only works from: {ips}\n"
 msgstr ""
 
-#: src/asmrd-ctl:530
+#: src/asmrd-ctl:563
 msgid "Nextcloud (on the application server; adjust the path to occ):"
 msgstr ""
 
-#: src/asmrd-ctl:536
+#: src/asmrd-ctl:569
 msgid "Test: Administration settings > Basic settings > Send email."
 msgstr ""
 
-#: src/asmrd-ctl:538
+#: src/asmrd-ctl:571
 #, python-brace-format
 msgid ""
 "Moodle: Site administration > Server > Email > Outgoing mail configuration:\n"
@@ -233,7 +248,7 @@ msgid ""
 "configuration."
 msgstr ""
 
-#: src/asmrd-ctl:543
+#: src/asmrd-ctl:576
 #, python-brace-format
 msgid ""
 "WordPress: «WP Mail SMTP» plugin > Other SMTP:\n"
@@ -243,7 +258,7 @@ msgid ""
 "Test: WP Mail SMTP > Tools > Email Test."
 msgstr ""
 
-#: src/asmrd-ctl:548
+#: src/asmrd-ctl:581
 #, python-brace-format
 msgid ""
 "CiviCRM: Administer > System Settings > Outbound Email: SMTP,\n"
@@ -253,15 +268,15 @@ msgid ""
 "Drupal: mail module (Symfony Mailer or SMTP) with the same data, STARTTLS."
 msgstr ""
 
-#: src/asmrd-ctl:553
+#: src/asmrd-ctl:586
 msgid "PeerTube: config/production.yaml, smtp section:"
 msgstr ""
 
-#: src/asmrd-ctl:556
+#: src/asmrd-ctl:589
 msgid "Restart PeerTube."
 msgstr ""
 
-#: src/asmrd-ctl:558
+#: src/asmrd-ctl:591
 #, python-brace-format
 msgid ""
 "Zabbix: Alerts > Media types > Email:\n"
@@ -271,532 +286,572 @@ msgid ""
 "({user} / the one above)."
 msgstr ""
 
-#: src/asmrd-ctl:562
+#: src/asmrd-ctl:595
 msgid ""
 "Load the data above into the application (SMTP with STARTTLS on port 587)."
 msgstr ""
 
-#: src/asmrd-ctl:571
+#: src/asmrd-ctl:604
 #, python-brace-format
 msgid "The domain {domain} is already loaded."
 msgstr ""
 
-#: src/asmrd-ctl:588
+#: src/asmrd-ctl:621
 #, python-brace-format
 msgid "Domain {domain} added."
 msgstr ""
 
-#: src/asmrd-ctl:596 src/asmrd-ctl:627 src/asmrd-ctl:652
+#: src/asmrd-ctl:629 src/asmrd-ctl:660 src/asmrd-ctl:685
 #, python-brace-format
 msgid "The domain {domain} is not loaded."
 msgstr ""
 
-#: src/asmrd-ctl:601
+#: src/asmrd-ctl:634
 msgid "already published"
 msgstr ""
 
-#: src/asmrd-ctl:604
+#: src/asmrd-ctl:637
 #, python-brace-format
 msgid "No DNS record is missing for {domain}: DKIM, SPF and DMARC are fine."
 msgstr ""
 
-#: src/asmrd-ctl:607
+#: src/asmrd-ctl:640
 #, python-brace-format
 msgid ""
 "DNS records of {domain} (including the ones already correctly published):"
 msgstr ""
 
-#: src/asmrd-ctl:609
+#: src/asmrd-ctl:642
 #, python-brace-format
 msgid ""
 "DNS records of {domain} that have to be loaded. Send them to whoever manages "
 "the DNS of {domain}:"
 msgstr ""
 
-#: src/asmrd-ctl:611
+#: src/asmrd-ctl:644
 msgid "(recommended)"
 msgstr ""
 
-#: src/asmrd-ctl:615
+#: src/asmrd-ctl:648
 msgid "Action:"
 msgstr ""
 
-#: src/asmrd-ctl:615
+#: src/asmrd-ctl:648
 msgid "Type:"
 msgstr ""
 
-#: src/asmrd-ctl:616
+#: src/asmrd-ctl:649
 msgid "Name:"
 msgstr ""
 
-#: src/asmrd-ctl:616
+#: src/asmrd-ctl:649
 msgid "Value:"
 msgstr ""
 
-#: src/asmrd-ctl:619
+#: src/asmrd-ctl:652
 msgid ""
 "Note: the DKIM key is long. If the DNS panel asks to split it, split it into "
 "chunks of up to 255 characters, each in quotes, within the same record."
 msgstr ""
 
-#: src/asmrd-ctl:621
+#: src/asmrd-ctl:654
 msgid "Once they are loaded, use «Check the DNS of a domain»."
 msgstr ""
 
-#: src/asmrd-ctl:632
+#: src/asmrd-ctl:665
 msgid "All set to send with this domain."
 msgstr ""
 
-#: src/asmrd-ctl:634
+#: src/asmrd-ctl:667
 msgid ""
 "Something is missing: mail may land in spam or be rejected until it is "
 "fixed.\n"
 "Use «Show the missing DNS records» to see exactly what to load."
 msgstr ""
 
-#: src/asmrd-ctl:641
+#: src/asmrd-ctl:674
 msgid "No domains loaded."
 msgstr ""
 
-#: src/asmrd-ctl:645
+#: src/asmrd-ctl:678
 msgid "accounts:"
 msgstr ""
 
-#: src/asmrd-ctl:655
+#: src/asmrd-ctl:688
 #, python-brace-format
 msgid "It cannot be deleted: it is used by the accounts {accounts}."
 msgstr ""
 
-#: src/asmrd-ctl:664
+#: src/asmrd-ctl:697
 #, python-brace-format
 msgid ""
 "Domain {domain} removed. The record {selector}._domainkey.{domain} can be "
 "deleted from the DNS."
 msgstr ""
 
-#: src/asmrd-ctl:679
+#: src/asmrd-ctl:716
 #, python-brace-format
 msgid "The account {name} already exists."
 msgstr ""
 
-#: src/asmrd-ctl:688
+#: src/asmrd-ctl:725
 #, python-brace-format
 msgid ""
 "Account {name} created. Copy this data now: the password will not be shown "
 "again."
 msgstr ""
 
-#: src/asmrd-ctl:696
+#: src/asmrd-ctl:733
 #, python-brace-format
 msgid "The account {name} does not exist."
 msgstr ""
 
-#: src/asmrd-ctl:708
+#: src/asmrd-ctl:745
 msgid "No accounts loaded."
 msgstr ""
 
-#: src/asmrd-ctl:711
+#: src/asmrd-ctl:748
 msgid "senders:"
 msgstr ""
 
-#: src/asmrd-ctl:720
+#: src/asmrd-ctl:757
 msgid "name"
 msgstr ""
 
-#: src/asmrd-ctl:720
+#: src/asmrd-ctl:757
 msgid "type"
 msgstr ""
 
-#: src/asmrd-ctl:720
+#: src/asmrd-ctl:757
 msgid "state"
 msgstr ""
 
-#: src/asmrd-ctl:720
+#: src/asmrd-ctl:757
 msgid "ips"
 msgstr ""
 
-#: src/asmrd-ctl:720
+#: src/asmrd-ctl:757
 msgid "senders"
 msgstr ""
 
-#: src/asmrd-ctl:721
+#: src/asmrd-ctl:758
 msgid "limit"
 msgstr ""
 
-#: src/asmrd-ctl:721
+#: src/asmrd-ctl:758
 msgid "description"
 msgstr ""
 
-#: src/asmrd-ctl:721
+#: src/asmrd-ctl:758
 msgid "created"
 msgstr ""
 
-#: src/asmrd-ctl:721
+#: src/asmrd-ctl:758
 msgid "created by"
 msgstr ""
 
-#: src/asmrd-ctl:722
+#: src/asmrd-ctl:759
 msgid "modified"
 msgstr ""
 
-#: src/asmrd-ctl:722
+#: src/asmrd-ctl:759
 msgid "modified by"
 msgstr ""
 
-#: src/asmrd-ctl:747
+#: src/asmrd-ctl:784
 #, python-brace-format
 msgid "The account {name} was already {state}."
 msgstr ""
 
-#: src/asmrd-ctl:756
+#: src/asmrd-ctl:793
 #, python-brace-format
 msgid "Account {name}: {state}."
 msgstr ""
 
-#: src/asmrd-ctl:767
+#: src/asmrd-ctl:804
 #, python-brace-format
 msgid "New password for {name} (it will not be shown again):"
 msgstr ""
 
-#: src/asmrd-ctl:768
+#: src/asmrd-ctl:805
 msgid ""
 "The previous one stopped working: this one has to be loaded into the "
 "application."
 msgstr ""
 
-#: src/asmrd-ctl:783
+#: src/asmrd-ctl:820
 msgid "No change was specified."
 msgstr ""
 
-#: src/asmrd-ctl:788
+#: src/asmrd-ctl:825
 #, python-brace-format
 msgid "Account {name} modified: {changes}"
 msgstr ""
 
-#: src/asmrd-ctl:796
+#: src/asmrd-ctl:833
 #, python-brace-format
 msgid "Account {name} deleted."
 msgstr ""
 
-#: src/asmrd-ctl:870
+#: src/asmrd-ctl:948
 msgid "Invalid day: use YYYY-MM-DD."
 msgstr ""
 
-#: src/asmrd-ctl:885
+#: src/asmrd-ctl:963
 msgid "rejection"
 msgstr ""
 
-#: src/asmrd-ctl:885
+#: src/asmrd-ctl:963
 msgid "delay"
 msgstr ""
 
-#: src/asmrd-ctl:885
+#: src/asmrd-ctl:963
 msgid "bounce"
 msgstr ""
 
 #. TRANSLATORS: strftime date format used in the daily summary
-#: src/asmrd-ctl:923
+#: src/asmrd-ctl:1001
 msgid "%Y-%m-%d"
 msgstr ""
 
-#: src/asmrd-ctl:924
+#: src/asmrd-ctl:1002
 #, python-brace-format
 msgid "Mail gateway summary {host} - {date} (UTC)"
 msgstr ""
 
-#: src/asmrd-ctl:927
+#: src/asmrd-ctl:1005
 msgid "STATUS"
 msgstr ""
 
-#: src/asmrd-ctl:929
+#: src/asmrd-ctl:1007
 msgid "Services: all active"
 msgstr ""
 
-#: src/asmrd-ctl:929
+#: src/asmrd-ctl:1007
 #, python-brace-format
 msgid "Services: ❌ down: {list}"
 msgstr ""
 
-#: src/asmrd-ctl:930
+#: src/asmrd-ctl:1008
 #, python-brace-format
 msgid "service {name} down"
 msgstr ""
 
-#: src/asmrd-ctl:932
+#: src/asmrd-ctl:1010
 #, python-brace-format
 msgid "Queue now: {n} messages"
 msgstr ""
 
-#: src/asmrd-ctl:934
+#: src/asmrd-ctl:1012
 #, python-brace-format
 msgid "{n} messages in queue"
 msgstr ""
 
-#: src/asmrd-ctl:936
+#: src/asmrd-ctl:1014
 #, python-brace-format
 msgid "Certificate: expires in {days} days"
 msgstr ""
 
-#: src/asmrd-ctl:938
+#: src/asmrd-ctl:1016
 #, python-brace-format
 msgid "certificate expires in {days} days"
 msgstr ""
 
-#: src/asmrd-ctl:943 src/asmrd-ctl:983
+#: src/asmrd-ctl:1021 src/asmrd-ctl:1077
 msgid "none"
 msgstr ""
 
-#: src/asmrd-ctl:944
+#: src/asmrd-ctl:1022
 #, python-brace-format
 msgid "Blocklists: {lists} ({n} checked)"
 msgstr ""
 
-#: src/asmrd-ctl:946
+#: src/asmrd-ctl:1024
 msgid "IP on a blocklist"
 msgstr ""
 
-#: src/asmrd-ctl:952
+#: src/asmrd-ctl:1030
 #, python-brace-format
 msgid "SSH: {n} IPs currently banned by fail2ban"
 msgstr ""
 
-#: src/asmrd-ctl:955
+#: src/asmrd-ctl:1033
 msgid ""
 "PER ACCOUNT (sent / deferred / bounced / rejected by the gateway / password "
 "failures)"
 msgstr ""
 
-#: src/asmrd-ctl:958
+#: src/asmrd-ctl:1036
 msgid "not an account"
 msgstr ""
 
-#: src/asmrd-ctl:961
+#: src/asmrd-ctl:1039
 #, python-brace-format
 msgid "{name}: {n} rejections"
 msgstr ""
 
-#: src/asmrd-ctl:961
+#: src/asmrd-ctl:1039
 #, python-brace-format
 msgid "{name}: {n} password failures"
 msgstr ""
 
-#: src/asmrd-ctl:962
+#: src/asmrd-ctl:1040
 #, python-brace-format
 msgid "{name}: {n} bounces"
 msgstr ""
 
-#: src/asmrd-ctl:968
+#: src/asmrd-ctl:1047
+#, python-brace-format
+msgid ""
+"SPAM FILTER ({mode}) - scanned / suspicious (score >= {warn}) / {high_label} "
+"(score >= {reject})"
+msgstr ""
+
+#: src/asmrd-ctl:1049 src/asmrd-ctl:1129
+msgid "rejected"
+msgstr ""
+
+#: src/asmrd-ctl:1049 src/asmrd-ctl:1129
+msgid "would be rejected"
+msgstr ""
+
+#: src/asmrd-ctl:1054
+#, python-brace-format
+msgid "{name}: {n} messages rejected as spam"
+msgstr ""
+
+#: src/asmrd-ctl:1055
+#, python-brace-format
+msgid "{name}: {n} messages would have been rejected as spam"
+msgstr ""
+
+#: src/asmrd-ctl:1057 src/asmrd-ctl:1134
+msgid "no messages scanned"
+msgstr ""
+
+#: src/asmrd-ctl:1059
+msgid "Most frequent rules in suspicious messages:"
+msgstr ""
+
+#: src/asmrd-ctl:1062
 msgid "REASONS (most frequent)"
 msgstr ""
 
-#: src/asmrd-ctl:983
+#: src/asmrd-ctl:1077
 msgid "CHANGES IN THE GATEWAY"
 msgstr ""
 
-#: src/asmrd-ctl:985
+#: src/asmrd-ctl:1079
 msgid ""
 "Useful commands (on the server): asmrd-ctl status · asmrd-ctl log ACCOUNT"
 msgstr ""
 
-#: src/asmrd-ctl:992
+#: src/asmrd-ctl:1086
 msgid "DETAIL (pflogsumm)"
 msgstr ""
 
 #. TRANSLATORS: strftime short date format used in the summary subject
-#: src/asmrd-ctl:995
+#: src/asmrd-ctl:1089
 #, python-brace-format
 msgid "[{host}] Summary {date}: {n} sent"
 msgstr ""
 
-#: src/asmrd-ctl:995
+#: src/asmrd-ctl:1089
 msgid "%m-%d"
 msgstr ""
 
-#: src/asmrd-ctl:997
+#: src/asmrd-ctl:1091
 #, python-brace-format
 msgid "⚠ {n} to review"
 msgstr ""
 
-#: src/asmrd-ctl:998
+#: src/asmrd-ctl:1092
 msgid "TO REVIEW"
 msgstr ""
 
-#: src/asmrd-ctl:1005
+#: src/asmrd-ctl:1099
 msgid "Subject:"
 msgstr ""
 
-#: src/asmrd-ctl:1010
+#: src/asmrd-ctl:1104
 msgid "Invalid recipient: {value!r}"
 msgstr ""
 
-#: src/asmrd-ctl:1012
+#: src/asmrd-ctl:1106
 #, python-brace-format
 msgid "Summary sent to {recipients}: {subject}"
 msgstr ""
 
-#: src/asmrd-ctl:1018
+#: src/asmrd-ctl:1112
 #, python-brace-format
 msgid "Queue: {n} pending messages"
 msgstr ""
 
-#: src/asmrd-ctl:1018
+#: src/asmrd-ctl:1112
 msgid "(normal: 0)"
 msgstr ""
 
-#: src/asmrd-ctl:1021
+#: src/asmrd-ctl:1115
 #, python-brace-format
 msgid "{id} from {sender} to {recipient}: {reason}"
 msgstr ""
 
-#: src/asmrd-ctl:1025
+#: src/asmrd-ctl:1119
 msgid ""
 "Last 24 hours per account (sent / deferred / bounced / rejected by the "
 "gateway):"
 msgstr ""
 
-#: src/asmrd-ctl:1028
+#: src/asmrd-ctl:1122
 msgid "deleted?"
 msgstr ""
 
-#: src/asmrd-ctl:1031
+#: src/asmrd-ctl:1125
 msgid "rejection:"
 msgstr ""
 
-#: src/asmrd-ctl:1034
+#: src/asmrd-ctl:1128
+#, python-brace-format
+msgid ""
+"Spam filter ({mode}), last 24 hours per account (scanned / suspicious / "
+"{high_label}):"
+msgstr ""
+
+#: src/asmrd-ctl:1137
 #, python-brace-format
 msgid "The service {name} is not active."
 msgstr ""
 
-#: src/asmrd-ctl:1054
+#: src/asmrd-ctl:1157
 msgid "No activity in the last 48 hours."
 msgstr ""
 
-#: src/asmrd-ctl:1061
+#: src/asmrd-ctl:1164
 msgid "The sender must be an address of a loaded domain."
 msgstr ""
 
-#: src/asmrd-ctl:1064
+#: src/asmrd-ctl:1167
 msgid "Invalid destination address."
 msgstr ""
 
-#: src/asmrd-ctl:1069
+#: src/asmrd-ctl:1172
 #, python-brace-format
 msgid "Mail gateway test {host}"
 msgstr ""
 
-#: src/asmrd-ctl:1072
+#: src/asmrd-ctl:1175
 #, python-brace-format
 msgid ""
 "Test message sent from {host} by {user}.\n"
 "If it arrived, check in «Show original» that SPF, DKIM and DMARC say PASS.\n"
 msgstr ""
 
-#: src/asmrd-ctl:1076
+#: src/asmrd-ctl:1179
 #, python-brace-format
 msgid "Sent from {sender} to {recipient}. Waiting for the result..."
 msgstr ""
 
-#: src/asmrd-ctl:1083
+#: src/asmrd-ctl:1186
 msgid "No result yet: check it later in «Status» or in the log."
 msgstr ""
 
-#: src/asmrd-ctl:1112
+#: src/asmrd-ctl:1215
 msgid "Invalid WATCHDOG in {conf}: {value!r} (use off, notify or suspend)"
 msgstr ""
 
-#: src/asmrd-ctl:1126 src/asmrd-ctl:1155
+#: src/asmrd-ctl:1229 src/asmrd-ctl:1258
 #, python-brace-format
 msgid "{name}: {bounces} bounces and {rejects} rejections in the last hour"
 msgstr ""
 
-#: src/asmrd-ctl:1128
+#: src/asmrd-ctl:1231
 #, python-brace-format
 msgid ""
 "No account above the thresholds ({bounces} bounces or {rejects} rejections "
 "per hour)."
 msgstr ""
 
-#: src/asmrd-ctl:1164
+#: src/asmrd-ctl:1267
 msgid ""
 "These accounts were SUSPENDED automatically. Check them with «asmrd-ctl log "
 "ACCOUNT» and, if it was legitimate, resume them with «asmrd-ctl app-resume "
 "ACCOUNT»."
 msgstr ""
 
-#: src/asmrd-ctl:1165
+#: src/asmrd-ctl:1268
 #, python-brace-format
 msgid "[{host}] Accounts suspended: {names}"
 msgstr ""
 
-#: src/asmrd-ctl:1167
+#: src/asmrd-ctl:1270
 msgid ""
 "These accounts are above the thresholds (not suspended: WATCHDOG=notify). "
 "Check them with «asmrd-ctl log ACCOUNT»."
 msgstr ""
 
-#: src/asmrd-ctl:1168
+#: src/asmrd-ctl:1271
 #, python-brace-format
 msgid "[{host}] Unusual activity: {names}"
 msgstr ""
 
-#: src/asmrd-ctl:1178
+#: src/asmrd-ctl:1281
 msgid "No records."
 msgstr ""
 
-#: src/asmrd-ctl:1187
+#: src/asmrd-ctl:1290
 msgid "Configuration regenerated and applied."
 msgstr ""
 
-#: src/asmrd-ctl:1200
+#: src/asmrd-ctl:1303
 #, python-brace-format
 msgid "Administration of the mail gateway {host}"
 msgstr ""
 
-#: src/asmrd-ctl:1205
+#: src/asmrd-ctl:1308
 msgid "also show the DKIM record if it is already published"
 msgstr ""
 
-#: src/asmrd-ctl:1216
+#: src/asmrd-ctl:1319
 msgid "print only this field (raw value)"
 msgstr ""
 
-#: src/asmrd-ctl:1226
+#: src/asmrd-ctl:1329
 msgid "YYYY-MM-DD (UTC); default: yesterday"
 msgstr ""
 
-#: src/asmrd-ctl:1227
+#: src/asmrd-ctl:1330
 msgid "comma-separated recipients"
 msgstr ""
 
-#: src/asmrd-ctl:1233
+#: src/asmrd-ctl:1336
 msgid "only write the files (used when the Docker container starts)"
 msgstr ""
 
-#: src/asmrd-ctl:1235
+#: src/asmrd-ctl:1338
 msgid ""
 "check the last hour and alert or suspend accounts above the thresholds (cron)"
 msgstr ""
 
-#: src/asmrd-ctl:1236
+#: src/asmrd-ctl:1339
 msgid "only show what it would do"
 msgstr ""
 
-#: src/asmrd-ctl:1243
+#: src/asmrd-ctl:1346
 #, python-brace-format
 msgid ""
 "GW_HOST and GW_IP must be set in {conf} (see config/asmrd.conf.example)."
 msgstr ""
 
-#: src/asmrd-ctl:1246
+#: src/asmrd-ctl:1349
 msgid "asmrd-ctl must run as root (or through sudo from the menu)."
 msgstr ""
 
-#: src/asmrd-ctl:1273
+#: src/asmrd-ctl:1376
 #, python-brace-format
 msgid "WARNING: the previous state could not be regenerated: {error}"
 msgstr ""
 
-#: src/asmrd-ctl:1276
+#: src/asmrd-ctl:1379
 #, python-brace-format
 msgid "ERROR: {error}"
 msgstr ""

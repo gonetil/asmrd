@@ -15,6 +15,8 @@ Los textos de los rechazos dependen del idioma configurado. Acá figuran en cast
 | `554 Cuenta sin configuracion en el gateway` | Hay usuario en Dovecot pero no reglas en postfwd (estado incoherente) | `asmrd-ctl regen` |
 | `450 Limite de envios por hora superado` | La cuenta superó su límite | Revisar con `log`. Si es legítimo, `app-edit --limit`; si es spam, suspender |
 | `550 Attachment type not allowed in the mail gateway: ARCHIVO` | El adjunto tiene una extensión bloqueada | Mandarlo de otra forma (por ejemplo, un enlace de Nextcloud) o, si es legítimo, sacar la extensión de `BLOCKED_EXTENSIONS` |
+| `554 Spam message rejected` | El filtro de spam (`SPAM_FILTER=enforce`) puntuó el mensaje por encima de `SPAM_REJECT_SCORE` | Ver las reglas en `/var/log/rspamd/rspamd.log` (por la cuenta). Si es un falso positivo, subir el umbral o volver a `monitor` |
+| `554 Gtube pattern` | El mensaje tenía el texto de prueba GTUBE | Normal en una prueba del filtro |
 | `452 too many recipients` | Más destinatarios por mensaje que `RCPT_PER_MESSAGE` | Normal: la aplicación reenvía el resto. Si molesta, subir `RCPT_PER_MESSAGE` |
 | La cuenta pasó a «suspendida» sola | La vigilancia (`WATCHDOG=suspend`) detectó muchos rebotes o rechazos | `asmrd-ctl log CUENTA` y `asmrd-ctl audit`. Si era legítimo, `app-resume` |
 | `451 Server configuration problem` | postfwd no responde | `systemctl restart postfwd` |

@@ -73,6 +73,7 @@ Hacé **una sola ronda de preguntas**, numeradas, explicando en pocas palabras p
 | 8 | **Primera aplicación** (opcional ahora): tipo (Nextcloud, Moodle, WordPress, Drupal, CiviCRM, PeerTube, Zabbix u otra), **IP pública** del servidor de la aplicación, **dirección de remitente** que usa y envíos por hora | Para crear la cuenta. Si no la tiene clara, se agrega después con el menú. | Límite 200/h |
 | 9 | **A quién mandar el resumen diario** (opcional) | Cron de `asmrd-ctl report --send`. El remitente (`REPORT_FROM`) tiene que ser del dominio de la pregunta 7. | Sin resumen |
 | 9b | **A quién avisar si una cuenta parece abusar** y si, además de avisar, la cuenta se tiene que **suspender sola** | `ALERT_TO` y `WATCHDOG` (`notify` o `suspend`). Explicá que `suspend` frena un abuso enseguida pero puede cortar una aplicación legítima con muchos rebotes. | `notify`, avisos al mismo destinatario que el resumen |
+| 9c | **¿Activar el filtro de spam?** (opcional) | Instala Rspamd (suma entre 150 y 200 MB de RAM) y pone `SPAM_FILTER=monitor`: solo registra, sin rechazar. Proponé pasar a `enforce` después de unas semanas, mirando el resumen diario. Ver docs/administracion.md. | No |
 | 10 | **Buzón para reportes DMARC** (opcional) | `DMARC_RUA`, que sugiere el registro DMARC. | Vacío |
 | 11 | **Claves SSH públicas de quienes van a usar el menú** (opcional) | Van en `/home/mailadmin/.ssh/authorized_keys`, para el acceso `ssh mailadmin@GATEWAY`. | Ninguna (lo puede agregar después) |
 

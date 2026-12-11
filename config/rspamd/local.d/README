@@ -1,0 +1,2 @@
+Fixed Rspamd configuration for ASMR (copied to /etc/rspamd/local.d/ by tools/apply-config.sh when Rspamd is installed).
+actions.conf is NOT here: asmrd-ctl generates it from SPAM_FILTER and SPAM_REJECT_SCORE in /etc/asmrd/asmrd.conf.

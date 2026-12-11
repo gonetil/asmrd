@@ -106,6 +106,26 @@ WATCHDOG=notify
 ALERT_TO=admin@example.org
 
 
+# ===== Filtro de spam (Rspamd, opcional) =====
+
+# SPAM_FILTER — filtro de contenido sobre el correo que mandan las aplicaciones por el 587:
+#   off: sin filtro; monitor: puntúa y registra, sin rechazar nada (recomendado las primeras semanas);
+#   enforce: rechaza (554) los mensajes con puntaje >= SPAM_REJECT_SCORE.
+# Requiere Rspamd instalado (apt install rspamd y después tools/apply-config.sh). Si Rspamd no responde,
+# el correo pasa igual, sin escanear. Excepción: el mensaje de prueba GTUBE se rechaza siempre, también en monitor.
+# Por defecto: off [ctl]
+#SPAM_FILTER=off
+
+# SPAM_REJECT_SCORE — puntaje desde el que un mensaje se rechaza en enforce (o se cuenta como «se rechazaría» en monitor).
+# Por defecto: 15 [ctl]
+#SPAM_REJECT_SCORE=15
+
+# SPAM_WARN_SCORE — puntaje desde el que un mensaje se cuenta como «sospechoso» en el estado y el resumen diario.
+# No rechaza nada.
+# Por defecto: 6 [ctl]
+#SPAM_WARN_SCORE=6
+
+
 # ===== Avanzado (normalmente no hace falta tocarlo) =====
 
 # SERVICE_MANAGER — cómo se recargan los servicios: systemd (servidor) o supervisor (imagen Docker).
