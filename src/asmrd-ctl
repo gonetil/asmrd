@@ -3,7 +3,7 @@
 # asmrd-ctl — administration of ASMR (asmrd, Application Simple Mail Relay), the outgoing mail gateway.
 # Runs as root (directly, or through sudo from the `asmrd` menu). Validates ALL input.
 # State: /etc/asmrd/{apps,domains}/*.json → generates Dovecot, Postfix, postfwd, OpenDKIM and nftables config.
-import argparse, datetime, fcntl, gettext, ipaddress, json, os, re, secrets, shlex, shutil, subprocess, sys, tarfile, time
+import argparse, datetime, fcntl, gettext, textwrap, ipaddress, json, os, re, secrets, shlex, shutil, subprocess, sys, tarfile, time
 
 CONF = os.environ.get("ASMRD_CONF", "/etc/asmrd/asmrd.conf")
 
@@ -952,6 +952,19 @@ def cert_days():
     return int((exp - datetime.datetime.now(datetime.timezone.utc)).total_seconds() // 86400)
 
 
+def clean_reason(why):
+    """Full delivery/rejection reason without the noise that prevents grouping identical problems: the remote
+    host prefix, repeated SMTP codes of multi-line replies, per-message tracking ids and the SMTP stage."""
+    w = re.sub(r"^host \S+ said: ", "", why.strip())
+    w = re.sub(r"\s*\(in reply to [^)]*\)\s*$", "", w)
+    w = re.sub(r"\s+\S+ - gsmtp$", "", w)                       # Gmail tracking id
+    m = re.match(r"^(\d{3}[- ]\d\.\d\.\d+) ", w)
+    if m:                                                         # "452-4.2.2 text 452-4.2.2 more" -> one code
+        code = m.group(1)[:3]
+        w = m.group(1).replace("-", " ", 1) + " " + re.sub(r"\b" + code + r"[- ]\d\.\d\.\d+\s+", "", w[m.end():])
+    return re.sub(r"\s+", " ", w).strip()
+
+
 def _day_window(day):
     if day:
         try:
@@ -967,29 +980,35 @@ def _day_window(day):
 def report_text(day=None):
     d, start, end = _day_window(day)
     hours = (datetime.datetime.now(datetime.timezone.utc) - start).total_seconds() / 3600 + 1
-    lines = [x for x in read_log(hours) if start <= x[0] < end]
+    # the whole available log (mail.log and mail.log.1) is read to know which account submitted each message:
+    # a message deferred today may have been accepted days ago
+    all_lines = read_log(max(hours, 24 * 60))
+    lines = [x for x in all_lines if start <= x[0] < end]
     apps = load("app")
     qid_user, per = {}, {}
-    reasons = {}           # (account, kind, reason) -> n
-    blank = lambda: dict(sent=0, deferred=0, bounced=0, rejected=0, authfail=0)
-    k_rej, k_def, k_bnc = _("rejection"), _("delay"), _("bounce")
-    for ts, prog, msg in lines:
+    for ts, prog, msg in all_lines:
         m = re.match(r"([0-9A-Za-z]+): client=.*sasl_username=(\S+)", msg)
         if m:
             qid_user[m.group(1)] = m.group(2)
+    reasons = {}           # (account, kind, reason) -> n
+    blank = lambda: dict(sent=0, deferred=0, bounced=0, rejected=0, authfail=0)
+    k_rej, k_def, k_bnc = _("rejection"), _("delay"), _("bounce")
+    local = _("(local mail, not from an account)")
+    for ts, prog, msg in lines:
+        if re.match(r"[0-9A-Za-z]+: client=", msg):
             continue
         m = re.match(r"NOQUEUE: reject: .*?: \d{3} [\d.]+ ([^;]*);.*sasl_username=(\S+)", msg)
         if m:
             u = m.group(2)
             per.setdefault(u, blank())["rejected"] += 1
-            k = (u, k_rej, re.sub(r"<[^>]*>: ", "", m.group(1))[:110])
+            k = (u, k_rej, clean_reason(re.sub(r"<[^>]*>: ", "", m.group(1))))
             reasons[k] = reasons.get(k, 0) + 1
             continue
         cr = content_reject(msg)
         if cr and cr[0] in qid_user:
             u = qid_user[cr[0]]
             per.setdefault(u, blank())["rejected"] += 1
-            k = (u, k_rej, cr[1][:110])
+            k = (u, k_rej, clean_reason(cr[1]))
             reasons[k] = reasons.get(k, 0) + 1
             continue
         m = re.search(r"authentication failed.*sasl_username=(\S+)", msg)
@@ -997,12 +1016,14 @@ def report_text(day=None):
             per.setdefault(m.group(1), blank())["authfail"] += 1
     for ts, prog, msg in lines:
         m = re.match(r"([0-9A-Za-z]+): to=<[^>@]*@([^>]*)>.*status=(sent|deferred|bounced)(?: \((.*)\))?", msg)
-        if m and m.group(1) in qid_user:
-            u, dom, st, why = qid_user[m.group(1)], m.group(2), m.group(3), m.group(4) or ""
+        if not m or "relay=local" in msg:
+            continue
+        u, dom, st, why = qid_user.get(m.group(1)), m.group(2), m.group(3), m.group(4) or ""
+        if u:
             per.setdefault(u, blank())[st] += 1
-            if st != "sent":
-                k = (u, k_def if st == "deferred" else k_bnc, f"{dom}: {why[:100]}")
-                reasons[k] = reasons.get(k, 0) + 1
+        if st != "sent":
+            k = (u or local, k_def if st == "deferred" else k_bnc, f"{dom}: {clean_reason(why)}")
+            reasons[k] = reasons.get(k, 0) + 1
 
     tot = blank()
     for v in per.values():
@@ -1073,7 +1094,8 @@ def report_text(day=None):
     if reasons:
         out += ["", _("REASONS (most frequent)")]
         for (u, t, why), c in sorted(reasons.items(), key=lambda x: -x[1])[:12]:
-            out.append(f"  {c:>4}  {u} · {t}: {why}")
+            out += textwrap.wrap(f"{u} · {t}: {why}", width=100, initial_indent=f"  {c:>4}  ", subsequent_indent=" " * 10,
+                                 break_on_hyphens=False, break_long_words=False)
 
     # Changes
     changes = []
