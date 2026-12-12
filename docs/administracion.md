@@ -164,4 +164,5 @@ Si un comando falla a mitad de camino, `asmrd-ctl` restaura el estado anterior y
 - Lo mínimo es que **SPF, DKIM y DMARC estén en `pass`**.
 - Una IP nueva no tiene reputación: al principio algunos correos pueden ir a spam. Mejora con envíos legítimos y con que los destinatarios marquen «no es spam».
 - Antes de subir el DMARC de un dominio a `quarantine` o `reject`, hay que verificar que **todo** lo que envía con ese dominio pase por un servidor autorizado.
+- **Avisos de rebote:** cuando un envío falla, el gateway le manda un aviso al remitente de sobre. Si ese remitente no es un buzón real (lo habitual en aplicaciones), el aviso no se puede entregar. Por eso se reintenta solo 1 día (`bounce_queue_lifetime`), y no los 5 del correo normal.
 - **Rebotes:** el gateway no los recibe. Vuelven al remitente de sobre de cada aplicación, que tiene que ser un buzón real si interesa leerlos.

@@ -11,6 +11,11 @@ mynetworks = 127.0.0.0/8
 smtpd_banner = $myhostname ESMTP
 disable_vrfy_command = yes
 message_size_limit = 26214400
+
+# Avisos de rebote (correo que el gateway devuelve al remitente cuando un envío falla): se reintentan 1 día
+# en lugar de 5. Las aplicaciones suelen enviar con direcciones que no son buzones reales, así que esos avisos
+# no tienen adónde llegar; además llevan una copia del mensaje original. El correo normal sigue con 5 días.
+bounce_queue_lifetime = 1d
 compatibility_level = 3.6
 
 # TLS (certificado de Let's Encrypt del nombre público)
